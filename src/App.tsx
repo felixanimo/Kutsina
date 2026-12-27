@@ -69,7 +69,6 @@ export default function App() {
   const [globalQuery, setGlobalQuery] = useState('');
   const [cuisineFilter, setCuisineFilter] = useState<CuisineId | 'all'>('all');
   const [navDir, setNavDir] = useState<'forward' | 'backward'>('forward');
-  const [sweepKey, setSweepKey] = useState(0);
   const prevModeRef = useRef<AppMode>('home');
 
   const topPill = useMagneticPill<HTMLElement>(mode);
@@ -83,7 +82,6 @@ export default function App() {
       const prevIdx = NAV.findIndex((n) => n.id === prev);
       const nextIdx = NAV.findIndex((n) => n.id === mode);
       setNavDir(nextIdx >= prevIdx ? 'forward' : 'backward');
-      setSweepKey((k) => k + 1);
       prevModeRef.current = mode;
     }
   }, [mode]);
@@ -286,7 +284,8 @@ export default function App() {
             className={`mag-pill mag-pill-top${topPill.pill.ready ? ' is-ready' : ''}${topPill.pill.instant ? ' is-instant' : ''}`}
             aria-hidden="true"
             style={{
-              transform: `translate3d(${topPill.pill.x}px, 0, 0) scaleX(${topPill.pill.width})`,
+              width: `${topPill.pill.width}px`,
+              transform: `translate3d(${topPill.pill.x}px, 0, 0)`,
             }}
           />
           {NAV.map(({ id, label }) => (
@@ -307,7 +306,8 @@ export default function App() {
             className={`mag-pill mag-pill-lens${lensPill.pill.ready ? ' is-ready' : ''}${lensPill.pill.instant ? ' is-instant' : ''}`}
             aria-hidden="true"
             style={{
-              transform: `translate3d(${lensPill.pill.x}px, 0, 0) scaleX(${lensPill.pill.width})`,
+              width: `${lensPill.pill.width}px`,
+              transform: `translate3d(${lensPill.pill.x}px, 0, 0)`,
             }}
           />
           {LENSES.map(({ id, label, icon: Icon, hint }) => (
@@ -325,8 +325,6 @@ export default function App() {
           ))}
         </div>
 
-        {/* Crisp warm-gold blade-sweep shimmer along topbar edge on every tab transition */}
-        {sweepKey > 0 && <span key={sweepKey} className="topbar-blade-sweep" aria-hidden="true" />}
       </header>
 
       <main className={`main${mode === 'home' ? ' main-home-flush' : ''}`}>
@@ -417,7 +415,8 @@ export default function App() {
           className={`mag-pill mag-pill-bottom${bottomPill.pill.ready ? ' is-ready' : ''}${bottomPill.pill.instant ? ' is-instant' : ''}`}
           aria-hidden="true"
           style={{
-            transform: `translate3d(${bottomPill.pill.x}px, 0, 0) scaleX(${bottomPill.pill.width})`,
+            width: `${bottomPill.pill.width}px`,
+            transform: `translate3d(${bottomPill.pill.x}px, 0, 0)`,
           }}
         />
         {NAV.map(({ id, label, short, icon: Icon }) => (

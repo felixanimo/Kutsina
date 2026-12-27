@@ -5998,3 +5998,112 @@ html:has(.is-home-view) {
     transform: none !important;
   }
 }
+
+/* =================================================================
+   Senior Engineer Polish Pass:
+   1. Perfect pill radius (real width + translate3d, never scaleX(w)!)
+   2. Bigger Cuisine Journey route dots & labels
+   3. Stable hero-tight height (zero jump when switching long produce names)
+   4. Upgraded modern .anatomy studio card
+   ================================================================= */
+
+.mag-pill {
+  transition: transform 240ms var(--studio-ease), width 240ms var(--studio-ease), opacity 160ms var(--studio-ease);
+}
+
+.mag-pill-top {
+  border-radius: 999px;
+}
+
+.mag-pill-lens {
+  border-radius: 999px;
+}
+
+.mag-pill-bottom {
+  border-radius: 0 0 6px 6px;
+}
+
+/* Remove jarring red loading-bar sweep */
+.topbar-blade-sweep {
+  display: none !important;
+}
+
+/* Bigger, easier-to-tap Cuisine Journey nodes */
+.home-route-line {
+  top: 41px;
+  height: 3px;
+}
+
+.home-route-node {
+  min-width: 108px;
+  gap: 10px;
+  padding: 8px 14px;
+}
+
+.home-route-dot-shell {
+  width: 46px;
+  height: 46px;
+}
+
+.home-route-dot {
+  width: 24px;
+  height: 24px;
+  border-width: 3px;
+}
+
+.home-route-label {
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .home-route-node {
+    min-width: 86px;
+    padding: 6px 8px;
+  }
+
+  .home-route-dot-shell {
+    width: 38px;
+    height: 38px;
+  }
+
+  .home-route-dot {
+    width: 20px;
+    height: 20px;
+  }
+
+  .home-route-label {
+    font-size: 0.92rem;
+  }
+}
+
+/* Eliminate random vertical size jumps on Ingredients hero when produce name wraps */
+.view > .hero-tight {
+  min-height: 156px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.view > .hero-tight .hero-title {
+  font-size: clamp(1.65rem, 2.8vw, 2.35rem);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+/* Modernize legacy beige .anatomy box to match flagship studio cards */
+.anatomy {
+  background: #fffdf9 !important;
+  border: 1px solid var(--studio-border) !important;
+  border-left: 4px solid var(--amber) !important;
+  border-radius: var(--r-md) !important;
+  box-shadow: var(--studio-shadow) !important;
+  padding: 18px 22px !important;
+}
+
+/* Ensure crisp modern active state on produce chips */
+.produce-chip[aria-selected="true"] {
+  background: var(--studio-dark-bg);
+  color: var(--studio-gold);
+  border-color: #2e251f;
+}
