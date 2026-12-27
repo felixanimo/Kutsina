@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Eye, EyeOff, Grid3x3, Hand, Pause, Play, RotateCcw } from 'lucide-react';
-import type { CutPatternKey, CutStep, IngredientShapeKey } from '../types';
+import type { CutPatternKey, CutStep, IngredientShapeKey, LearnerMode } from '../types';
 import { CuttingBoardSVG } from './CuttingBoardSVG';
 
 interface GuidedCutProps {
@@ -13,16 +13,36 @@ interface GuidedCutProps {
   motion: string;
   title: string;
   eyebrow?: string;
+  learnerMode?: LearnerMode;
 }
 
-const STEP_MS = 2600;
+const STEP_MS_BY_MODE: Record<LearnerMode, number> = {
+  home: 2600,
+  student: 1900,
+  comfort: 4200,
+};
 
-export function GuidedCut({ shapeKey, patternKey, steps, targetMm, bladeAngleDeg, knife, motion, title, eyebrow }: GuidedCutProps) {
+export function GuidedCut({
+  shapeKey,
+  patternKey,
+  steps,
+  targetMm,
+  bladeAngleDeg,
+  knife,
+  motion,
+  title,
+  eyebrow,
+  learnerMode = 'home',
+}: GuidedCutProps) {
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [showGuides, setShowGuides] = useState(true);
-  const [showGrid, setShowGrid] = useState(false);
+  const [showGrid, setShowGrid] = useState(learnerMode === 'student');
   const last = steps.length - 1;
+
+  useEffect(() => {
+    if (learnerMode === 'student') setShowGrid(true);
+  }, [learnerMode]);
 
   useEffect(() => {
     if (!playing) return;
@@ -30,9 +50,9 @@ export function GuidedCut({ shapeKey, patternKey, steps, targetMm, bladeAngleDeg
       setPlaying(false);
       return;
     }
-    const t = window.setTimeout(() => setStep((s) => Math.min(s + 1, last)), STEP_MS);
+    const t = window.setTimeout(() => setStep((s) => Math.min(s + 1, last)), STEP_MS_BY_MODE[learnerMode]);
     return () => window.clearTimeout(t);
-  }, [playing, step, last]);
+  }, [playing, step, last, learnerMode]);
 
   const togglePlay = () => {
     if (!playing && step >= last) setStep(0);
@@ -126,6 +146,16 @@ export function GuidedCut({ shapeKey, patternKey, steps, targetMm, bladeAngleDeg
         <p className="step-claw">
           <Hand size={15} aria-hidden="true" /> {current.clawCue}
         </p>
+        {learnerMode === 'student' && (
+          <p className="step-student-cue mono">
+            EXAM SPEC: Hold {bladeAngleDeg}° bevel · aim within ±2 mm practice band ({targetMm}) · auto-step {STEP_MS_BY_MODE.student / 1000}s cadence
+          </p>
+        )}
+        {learnerMode === 'comfort' && (
+          <p className="step-comfort-cue">
+            Take your time — no rush at all. Pause anytime, keep your knuckles tucked gently, and tap Next when ready.
+          </p>
+        )}
       </div>
     </section>
   );

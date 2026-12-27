@@ -12,7 +12,20 @@ export type Difficulty = 'Beginner' | 'Intermediate' | 'Precision';
 
 export type PrepStage = 'aromatics' | 'hearty' | 'delicate';
 
-export type AppMode = 'cook' | 'ingredient' | 'library' | 'prep';
+export type AppMode = 'home' | 'cook' | 'ingredient' | 'library' | 'prep';
+
+export type LearnerMode = 'home' | 'student' | 'comfort';
+
+export interface KitchenTimer {
+  id: string;
+  label: string;
+  dishId?: string;
+  dishName?: string;
+  totalSeconds: number;
+  remainingSeconds: number;
+  running: boolean;
+  done: boolean;
+}
 
 export type CutPatternKey =
   | 'julienne'

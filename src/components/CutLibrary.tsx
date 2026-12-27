@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, Check, TriangleAlert } from 'lucide-react';
-import type { Difficulty, KnifeCut } from '../types';
+import type { Difficulty, KnifeCut, LearnerMode } from '../types';
 import { KNIFE_CUTS } from '../data/kutsinaData';
 import { GuidedCut } from './GuidedCut';
 import { RhythmPacer } from './RhythmPacer';
@@ -10,13 +10,14 @@ const DIFFS: (Difficulty | 'all')[] = ['all', 'Beginner', 'Intermediate', 'Preci
 interface Props {
   cutId: string | null;
   onSelectCut: (id: string | null) => void;
+  learnerMode?: LearnerMode;
 }
 
-export function CutLibrary({ cutId, onSelectCut }: Props) {
+export function CutLibrary({ cutId, onSelectCut, learnerMode = 'home' }: Props) {
   const [diff, setDiff] = useState<Difficulty | 'all'>('all');
   const cut = cutId ? KNIFE_CUTS.find((c) => c.id === cutId) : undefined;
 
-  if (cut) return <CutDetail cut={cut} onBack={() => onSelectCut(null)} />;
+  if (cut) return <CutDetail cut={cut} onBack={() => onSelectCut(null)} learnerMode={learnerMode} />;
 
   const list = KNIFE_CUTS.filter((c) => diff === 'all' || c.difficulty === diff);
 
@@ -67,7 +68,7 @@ function MmScale({ mm }: { mm: number }) {
   );
 }
 
-function CutDetail({ cut, onBack }: { cut: KnifeCut; onBack: () => void }) {
+function CutDetail({ cut, onBack, learnerMode }: { cut: KnifeCut; onBack: () => void; learnerMode: LearnerMode }) {
   return (
     <div className="view workspace">
       <button className="back-btn" onClick={onBack}>
@@ -86,6 +87,7 @@ function CutDetail({ cut, onBack }: { cut: KnifeCut; onBack: () => void }) {
             bladeAngleDeg={cut.bladeAngleDeg}
             knife={cut.recommendedKnife}
             motion={cut.motion}
+            learnerMode={learnerMode}
           />
           <div className="insight-grid">
             <article className="insight insight-why">
