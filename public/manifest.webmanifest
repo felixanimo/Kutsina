@@ -1,0 +1,17 @@
+{
+  "name": "Kutsina — Knife Skills by Cuisine & Dish",
+  "short_name": "Kutsina",
+  "description": "Learn how to slice vegetables, fruits, aromatics, and herbs based on what cuisine and dish you are cooking.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF6F0",
+  "theme_color": "#1C1917",
+  "icons": [
+    {
+      "src": "/kutsina-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
