@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, BookOpen, Crosshair, ShieldCheck } from 'lucide-react';
 import type { ProduceCategory } from '../types';
-import { PRODUCE_PROFILES, getCuisineMeta } from '../data/kutsinaData';
+import { KNIFE_CUTS, PRODUCE_PROFILES, getCuisineMeta } from '../data/kutsinaData';
 import { CuttingBoardSVG, shapeFill } from './CuttingBoardSVG';
 
 const CATEGORIES: { id: ProduceCategory | 'all'; label: string }[] = [
@@ -13,34 +13,56 @@ const CATEGORIES: { id: ProduceCategory | 'all'; label: string }[] = [
 ];
 
 interface Props {
+  leftHanded?: boolean;
   onOpenDish: (dishId: string, ingredientId: string) => void;
+  onOpenCut: (cutId: string) => void;
+  onOpenTrain: () => void;
+  onOpenBasics: () => void;
 }
 
-export function IngredientCompare({ onOpenDish }: Props) {
+export function IngredientCompare({
+  leftHanded = false,
+  onOpenDish,
+  onOpenCut,
+  onOpenTrain,
+  onOpenBasics,
+}: Props) {
   const [category, setCategory] = useState<ProduceCategory | 'all'>('all');
   const [produceId, setProduceId] = useState(PRODUCE_PROFILES[0].id);
 
   const list = PRODUCE_PROFILES.filter((p) => category === 'all' || p.category === category);
   const produce = PRODUCE_PROFILES.find((p) => p.id === produceId) ?? PRODUCE_PROFILES[0];
 
+  const findCutId = (patternKey: string) =>
+    KNIFE_CUTS.find((k) => k.patternKey === patternKey)?.id;
+
   return (
-    <div className="view">
+    <div className="view stage-enter">
       <section className="hero hero-tight">
         <p className="eyebrow">Same ingredient, different dish</p>
         <h1 className="hero-title">
           One <em>{produce.name.toLowerCase()}</em>, {produce.comparisons.length} ways to cut it.
         </h1>
+        <p className="hero-lede">
+          See why each cuisine shapes the exact same produce differently — then jump straight into the dish, cut guide, or Training Ground drill.
+        </p>
       </section>
 
-      <div className="pill-strip" role="toolbar" aria-label="Filter by category">
+      <div className="pill-strip pill-strip-fade" role="toolbar" aria-label="Filter by category">
+        <button className="pill pill-safety" onClick={onOpenBasics}>
+          <ShieldCheck size={14} aria-hidden="true" /> Safe Grip Setup
+        </button>
         {CATEGORIES.map((c) => (
           <button key={c.id} className="pill" aria-pressed={category === c.id} onClick={() => setCategory(c.id)}>
             {c.label}
           </button>
         ))}
+        <button className="pill" onClick={onOpenTrain}>
+          <Crosshair size={14} aria-hidden="true" /> Practice Drills
+        </button>
       </div>
 
-      <div className="produce-strip" role="listbox" aria-label="Choose an ingredient">
+      <div className="produce-strip pill-strip-fade" role="listbox" aria-label="Choose an ingredient">
         {list.map((p) => (
           <button
             key={p.id}
@@ -67,26 +89,44 @@ export function IngredientCompare({ onOpenDish }: Props) {
       </section>
 
       <ul className="compare-grid" key={produce.id}>
-        {produce.comparisons.map((c, i) => (
-          <li key={c.ingredientId} className="compare-card" style={{ animationDelay: `${i * 60}ms` }}>
-            <div className="compare-board">
-              <CuttingBoardSVG compact shapeKey={produce.shapeKey} patternKey={c.patternKey} step={3} targetMm={c.targetMm} label={`${c.cutLabel} preview`} />
-            </div>
-            <div className="compare-body">
-              <p className="eyebrow">
-                <span className={`dot dot-${c.cuisine}`} aria-hidden="true" /> {getCuisineMeta(c.cuisine).name} · {c.dishName}
-              </p>
-              <h2 className="compare-title">{c.cutLabel}</h2>
-              <p className="compare-specs mono">
-                {c.targetMm} · {c.bladeAngleDeg}°
-              </p>
-              <p className="compare-reason">{c.reason}</p>
-              <button className="link-btn" onClick={() => onOpenDish(c.dishId, c.ingredientId)}>
-                Open guided cut <ArrowRight size={15} />
-              </button>
-            </div>
-          </li>
-        ))}
+        {produce.comparisons.map((c) => {
+          const matchingCutId = findCutId(c.patternKey);
+          return (
+            <li key={c.ingredientId} className="compare-card">
+              <div className="compare-board">
+                <CuttingBoardSVG
+                  compact
+                  shapeKey={produce.shapeKey}
+                  patternKey={c.patternKey}
+                  step={3}
+                  targetMm={c.targetMm}
+                  leftHanded={leftHanded}
+                  label={`${c.cutLabel} preview`}
+                />
+              </div>
+              <div className="compare-body">
+                <p className="eyebrow">
+                  <span className={`dot dot-${c.cuisine}`} aria-hidden="true" /> {getCuisineMeta(c.cuisine).name} · {c.dishName}
+                </p>
+                <h2 className="compare-title">{c.cutLabel}</h2>
+                <p className="compare-specs mono">
+                  {c.targetMm} · {c.bladeAngleDeg}°
+                </p>
+                <p className="compare-reason">{c.reason}</p>
+                <div className="compare-actions">
+                  <button className="link-btn" onClick={() => onOpenDish(c.dishId, c.ingredientId)}>
+                    Open dish cut <ArrowRight size={15} />
+                  </button>
+                  {matchingCutId && (
+                    <button className="compare-sub-link mono" onClick={() => onOpenCut(matchingCutId)}>
+                      <BookOpen size={13} aria-hidden="true" /> Technique
+                    </button>
+                  )}
+                </div>
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

@@ -1,23 +1,28 @@
-import { useCallback, useEffect, useState } from 'react';
-import { BookOpen, Carrot, ChefHat, ClipboardCheck, GraduationCap, HeartHandshake, Home, Search, Sparkles, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BookOpen, Carrot, ChefHat, ClipboardCheck, Crosshair, GraduationCap, HeartHandshake, Home, Search, Sparkles, X } from 'lucide-react';
 import type { AppMode, CuisineId, KitchenTimer, LearnerMode } from './types';
 import { DISHES } from './data/kutsinaData';
 import { HomeShowcase } from './components/HomeShowcase';
 import { DishStudio, sortedIngredients } from './components/DishStudio';
+import { TrainingGround } from './components/TrainingGround';
 import { IngredientCompare } from './components/IngredientCompare';
 import { CutLibrary } from './components/CutLibrary';
 import { PrepAndQuiz } from './components/PrepAndQuiz';
 import { BubbleheadDock } from './components/BubbleheadDock';
+import { KnifeBasicsDrawer } from './components/KnifeBasics';
+import { useMagneticPill } from './hooks/useMagneticPill';
 
 const STORAGE_KEY = 'kutsina.checked.v1';
 const LENS_STORAGE_KEY = 'kutsina.learnerMode.v1';
+const LH_STORAGE_KEY = 'kutsina.leftHanded.v1';
 
-const NAV: { id: AppMode; label: string; icon: typeof ChefHat }[] = [
-  { id: 'home', label: 'Home', icon: Home },
-  { id: 'cook', label: 'Cook', icon: ChefHat },
-  { id: 'ingredient', label: 'Ingredients', icon: Carrot },
-  { id: 'library', label: 'Techniques', icon: BookOpen },
-  { id: 'prep', label: 'My Board', icon: ClipboardCheck },
+const NAV: { id: AppMode; label: string; short: string; icon: typeof ChefHat }[] = [
+  { id: 'home', label: 'Home', short: 'Home', icon: Home },
+  { id: 'cook', label: 'Cook', short: 'Cook', icon: ChefHat },
+  { id: 'train', label: 'Train', short: 'Train', icon: Crosshair },
+  { id: 'ingredient', label: 'Ingredients', short: 'Produce', icon: Carrot },
+  { id: 'library', label: 'Techniques', short: 'Cuts', icon: BookOpen },
+  { id: 'prep', label: 'My Board', short: 'Board', icon: ClipboardCheck },
 ];
 
 const LENSES: { id: LearnerMode; label: string; icon: typeof Sparkles; hint: string }[] = [
@@ -52,9 +57,44 @@ export default function App() {
   const [cutId, setCutId] = useState<string | null>(null);
   const [checked, setChecked] = useState<Set<string>>(loadChecked);
   const [learnerMode, setLearnerMode] = useState<LearnerMode>(loadLearnerMode);
+  const [leftHanded, setLeftHanded] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(LH_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [basicsOpen, setBasicsOpen] = useState(false);
   const [timers, setTimers] = useState<KitchenTimer[]>([]);
   const [globalQuery, setGlobalQuery] = useState('');
   const [cuisineFilter, setCuisineFilter] = useState<CuisineId | 'all'>('all');
+  const [navDir, setNavDir] = useState<'forward' | 'backward'>('forward');
+  const [sweepKey, setSweepKey] = useState(0);
+  const prevModeRef = useRef<AppMode>('home');
+
+  const topPill = useMagneticPill<HTMLElement>(mode);
+  const bottomPill = useMagneticPill<HTMLElement>(mode);
+  const lensPill = useMagneticPill<HTMLDivElement>(learnerMode);
+
+  // Track directional delta whenever mode changes (even via buttons/portals/search)
+  useEffect(() => {
+    const prev = prevModeRef.current;
+    if (prev !== mode) {
+      const prevIdx = NAV.findIndex((n) => n.id === prev);
+      const nextIdx = NAV.findIndex((n) => n.id === mode);
+      setNavDir(nextIdx >= prevIdx ? 'forward' : 'backward');
+      setSweepKey((k) => k + 1);
+      prevModeRef.current = mode;
+    }
+  }, [mode]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LH_STORAGE_KEY, leftHanded ? '1' : '0');
+    } catch {
+      /* session-only */
+    }
+  }, [leftHanded]);
 
   useEffect(() => {
     try {
@@ -92,7 +132,8 @@ export default function App() {
   }, [timers]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Instant scroll reset on tab change prevents smooth-scroll fighting the horizontal entrance animation
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [mode, dishId, cutId]);
 
   const toggleChecked = useCallback((id: string) => {
@@ -240,19 +281,40 @@ export default function App() {
           </label>
         </div>
 
-        <nav className="topnav" aria-label="Primary">
+        <nav className="topnav mag-nav" aria-label="Primary" ref={topPill.containerRef}>
+          <span
+            className={`mag-pill mag-pill-top${topPill.pill.ready ? ' is-ready' : ''}${topPill.pill.instant ? ' is-instant' : ''}`}
+            aria-hidden="true"
+            style={{
+              transform: `translate3d(${topPill.pill.x}px, 0, 0) scaleX(${topPill.pill.width})`,
+            }}
+          />
           {NAV.map(({ id, label }) => (
-            <button key={id} className="topnav-link" aria-current={mode === id ? 'page' : undefined} onClick={() => goTo(id)}>
+            <button
+              key={id}
+              ref={topPill.register(id)}
+              className="topnav-link mag-item"
+              aria-current={mode === id ? 'page' : undefined}
+              onClick={() => goTo(id)}
+            >
               {label}
             </button>
           ))}
         </nav>
 
-        <div className="lens-switch" role="group" aria-label="Learning mode">
+        <div className="lens-switch mag-nav" role="group" aria-label="Learning mode" ref={lensPill.containerRef}>
+          <span
+            className={`mag-pill mag-pill-lens${lensPill.pill.ready ? ' is-ready' : ''}${lensPill.pill.instant ? ' is-instant' : ''}`}
+            aria-hidden="true"
+            style={{
+              transform: `translate3d(${lensPill.pill.x}px, 0, 0) scaleX(${lensPill.pill.width})`,
+            }}
+          />
           {LENSES.map(({ id, label, icon: Icon, hint }) => (
             <button
               key={id}
-              className={`lens-btn${learnerMode === id ? ' is-active' : ''}`}
+              ref={lensPill.register(id)}
+              className={`lens-btn mag-item${learnerMode === id ? ' is-active' : ''}`}
               aria-pressed={learnerMode === id}
               title={hint}
               onClick={() => setLearnerMode(id)}
@@ -262,9 +324,13 @@ export default function App() {
             </button>
           ))}
         </div>
+
+        {/* Crisp warm-gold blade-sweep shimmer along topbar edge on every tab transition */}
+        {sweepKey > 0 && <span key={sweepKey} className="topbar-blade-sweep" aria-hidden="true" />}
       </header>
 
       <main className={`main${mode === 'home' ? ' main-home-flush' : ''}`}>
+        <div key={mode} className={`tab-stage tab-stage-${navDir}`}>
         {mode === 'home' && (
           <HomeShowcase
             learnerMode={learnerMode}
@@ -277,6 +343,7 @@ export default function App() {
             onOpenCuisine={openCuisine}
             onOpenCut={openCut}
             onSelectLens={setLearnerMode}
+            onOpenBasics={() => setBasicsOpen(true)}
             onTriggerDemoTimer={() =>
               addTimer('Quick test', 5, 'sinigang-na-baboy', 'Sinigang na Baboy')
             }
@@ -288,27 +355,82 @@ export default function App() {
             ingredientId={ingredientId}
             checked={checked}
             learnerMode={learnerMode}
+            leftHanded={leftHanded}
             globalQuery={globalQuery}
             cuisineFilter={cuisineFilter}
             onChangeCuisine={setCuisineFilter}
             onSelectDish={selectDish}
             onSelectIngredient={setIngredientId}
             onToggleChecked={toggleChecked}
+            onToggleLeftHanded={() => setLeftHanded((v) => !v)}
+            onOpenBasics={() => setBasicsOpen(true)}
             onAddTimer={addTimer}
           />
         )}
-        {mode === 'ingredient' && <IngredientCompare onOpenDish={openDish} />}
-        {mode === 'library' && <CutLibrary cutId={cutId} onSelectCut={setCutId} learnerMode={learnerMode} />}
-        {mode === 'prep' && (
-          <PrepAndQuiz checked={checked} onOpenDish={openDish} onOpenCut={openCut} onResetChecked={() => setChecked(new Set())} />
+        {mode === 'train' && (
+          <TrainingGround
+            learnerMode={learnerMode}
+            onAddTimer={addTimer}
+            onOpenBasics={() => setBasicsOpen(true)}
+            onOpenCut={openCut}
+          />
         )}
+        {mode === 'ingredient' && (
+          <IngredientCompare
+            leftHanded={leftHanded}
+            onOpenDish={openDish}
+            onOpenCut={openCut}
+            onOpenTrain={() => setMode('train')}
+            onOpenBasics={() => setBasicsOpen(true)}
+          />
+        )}
+        {mode === 'library' && (
+          <CutLibrary
+            cutId={cutId}
+            onSelectCut={setCutId}
+            learnerMode={learnerMode}
+            leftHanded={leftHanded}
+            onToggleLeftHanded={() => setLeftHanded((v) => !v)}
+            onOpenBasics={() => setBasicsOpen(true)}
+            onOpenTrain={() => setMode('train')}
+          />
+        )}
+        {mode === 'prep' && (
+          <PrepAndQuiz
+            checked={checked}
+            leftHanded={leftHanded}
+            onOpenDish={openDish}
+            onOpenCut={openCut}
+            onOpenTrain={() => setMode('train')}
+            onOpenBasics={() => setBasicsOpen(true)}
+            onTriggerDemoTimer={() =>
+              addTimer('Quick test', 5, 'sinigang-na-baboy', 'Sinigang na Baboy')
+            }
+            onResetChecked={() => setChecked(new Set())}
+          />
+        )}
+        </div>
       </main>
 
-      <nav className="tabbar" aria-label="Primary">
-        {NAV.map(({ id, label, icon: Icon }) => (
-          <button key={id} className="tab" aria-current={mode === id ? 'page' : undefined} onClick={() => goTo(id)}>
-            <Icon size={21} strokeWidth={mode === id ? 2.2 : 1.7} aria-hidden="true" />
-            <span>{label}</span>
+      <nav className="tabbar mag-nav" aria-label="Primary" ref={bottomPill.containerRef}>
+        <span
+          className={`mag-pill mag-pill-bottom${bottomPill.pill.ready ? ' is-ready' : ''}${bottomPill.pill.instant ? ' is-instant' : ''}`}
+          aria-hidden="true"
+          style={{
+            transform: `translate3d(${bottomPill.pill.x}px, 0, 0) scaleX(${bottomPill.pill.width})`,
+          }}
+        />
+        {NAV.map(({ id, label, short, icon: Icon }) => (
+          <button
+            key={id}
+            ref={bottomPill.register(id)}
+            className="tab mag-item"
+            aria-current={mode === id ? 'page' : undefined}
+            aria-label={label}
+            onClick={() => goTo(id)}
+          >
+            <Icon size={20} strokeWidth={mode === id ? 2.2 : 1.7} aria-hidden="true" />
+            <span>{short}</span>
           </button>
         ))}
       </nav>
@@ -326,6 +448,15 @@ export default function App() {
         onAckDone={ackDone}
         onJumpToDish={(id) => openDish(id)}
       />
+
+      {basicsOpen && (
+        <KnifeBasicsDrawer
+          learnerMode={learnerMode}
+          leftHanded={leftHanded}
+          onToggleLeftHanded={() => setLeftHanded((v) => !v)}
+          onClose={() => setBasicsOpen(false)}
+        />
+      )}
     </div>
   );
 }

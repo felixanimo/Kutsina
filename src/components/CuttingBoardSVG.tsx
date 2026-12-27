@@ -179,6 +179,7 @@ interface CuttingBoardProps {
   showGrid?: boolean;
   compact?: boolean;
   label?: string;
+  leftHanded?: boolean;
 }
 
 export function CuttingBoardSVG({
@@ -191,6 +192,7 @@ export function CuttingBoardSVG({
   showGrid = false,
   compact = false,
   label,
+  leftHanded = false,
 }: CuttingBoardProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const shape = SHAPES[shapeKey] ?? SHAPES.onion;
@@ -238,58 +240,70 @@ export function CuttingBoardSVG({
       <rect x="4.5" y="4.5" width="391" height="251" rx="17.5" fill="none" stroke="#C9B08C" strokeOpacity="0.6" />
       {showGrid && <rect x="4" y="4" width="392" height="206" rx="18" fill={`url(#${gridId})`} />}
 
-      {/* Produce */}
-      <g className="board-produce">
-        <ShapeOutline form={shape.form} fill={shape.fill} />
-        <g clipPath={`url(#${clipId})`}>
-          <ellipse cx={b.cx - 30} cy={b.y0 + 18} rx={(b.x1 - b.x0) / 3} ry="10" fill="#fff" opacity="0.18" />
-          {done.map((l, i) => (
-            <line
-              key={`d-${i}`}
-              {...l}
-              stroke={BOARD}
-              strokeWidth={finished ? 3.2 : 2.2}
-              strokeLinecap="round"
-              className="cut-gap"
-            />
-          ))}
-          {!showGuides &&
-            current.map((l, i) => (
-              <line key={`c-${step}-${i}`} {...l} stroke={BOARD} strokeWidth="2.2" pathLength={1} className="cut-gap is-new" />
+      {/* Mirror only the board work area (produce, guides, knife & claw) so ruler & text stay readable */}
+      <g transform={leftHanded ? 'translate(400 0) scale(-1 1)' : undefined}>
+        {/* Produce */}
+        <g className="board-produce">
+          <ShapeOutline form={shape.form} fill={shape.fill} />
+          <g clipPath={`url(#${clipId})`}>
+            <ellipse cx={b.cx - 30} cy={b.y0 + 18} rx={(b.x1 - b.x0) / 3} ry="10" fill="#fff" opacity="0.18" />
+            {done.map((l, i) => (
+              <line
+                key={`d-${i}`}
+                {...l}
+                stroke={BOARD}
+                strokeWidth={finished ? 3.2 : 2.2}
+                strokeLinecap="round"
+                className="cut-gap"
+              />
             ))}
+            {!showGuides &&
+              current.map((l, i) => (
+                <line key={`c-${step}-${i}`} {...l} stroke={BOARD} strokeWidth="2.2" pathLength={1} className="cut-gap is-new" />
+              ))}
+          </g>
+          <ShapeOutline form={shape.form} fill="none" stroke={shape.edge} strokeWidth="2" />
+          {shape.form === 'leafy' && (
+            <path d={`M${b.x0 + 6} ${b.cy} H${b.x1 - 6}`} stroke={shape.edge} strokeWidth="1.4" opacity="0.55" />
+          )}
         </g>
-        <ShapeOutline form={shape.form} fill="none" stroke={shape.edge} strokeWidth="2" />
-        {shape.form === 'leafy' && (
-          <path d={`M${b.x0 + 6} ${b.cy} H${b.x1 - 6}`} stroke={shape.edge} strokeWidth="1.4" opacity="0.55" />
+
+        {/* Guides for the current step */}
+        {showGuides && current.length > 0 && (
+          <g clipPath={compact ? undefined : `url(#${clipId})`} key={`guides-${patternKey}-${step}`}>
+            {current.map((l, i) => (
+              <line
+                key={`g-${i}`}
+                {...l}
+                className="cut-guide"
+                style={{ animationDelay: `${Math.min(i * 40, 600)}ms` }}
+              />
+            ))}
+          </g>
+        )}
+
+        {!compact && leadMid && (
+          <g className="board-knife board-knife-live" style={{ transform: `translate(${leadMid.x}px, ${leadMid.y}px) rotate(${leadAngle + 90}deg)` }}>
+            {/* Blade drawn pointing "up" along the cut line, edge at x=0 */}
+            <path d="M0 -96 L0 -6 L14 -6 L14 -78 Q12 -92 0 -96 Z" fill="#D8DDE0" stroke="#59636B" strokeWidth="1.2" />
+            <rect x="1.5" y="-6" width="12" height="40" rx="4" fill="#3A2A20" />
+            <circle cx="7.5" cy="6" r="1.6" fill="#D8C9A8" />
+            <circle cx="7.5" cy="22" r="1.6" fill="#D8C9A8" />
+            <g transform="translate(-34 -40)" className="board-claw">
+              <circle cx="0" cy="0" r="7" />
+              <circle cx="0" cy="15" r="7" />
+              <circle cx="0" cy="30" r="7" />
+            </g>
+          </g>
         )}
       </g>
 
-      {/* Guides for the current step */}
-      {showGuides && current.length > 0 && (
-        <g clipPath={compact ? undefined : `url(#${clipId})`} key={`guides-${patternKey}-${step}`}>
-          {current.map((l, i) => (
-            <line
-              key={`g-${i}`}
-              {...l}
-              className="cut-guide"
-              style={{ animationDelay: `${Math.min(i * 40, 600)}ms` }}
-            />
-          ))}
-        </g>
-      )}
-
-      {!compact && leadMid && (
-        <g className="board-knife" style={{ transform: `translate(${leadMid.x}px, ${leadMid.y}px) rotate(${leadAngle + 90}deg)` }}>
-          {/* Blade drawn pointing "up" along the cut line, edge at x=0 */}
-          <path d="M0 -96 L0 -6 L14 -6 L14 -78 Q12 -92 0 -96 Z" fill="#D8DDE0" stroke="#59636B" strokeWidth="1.2" />
-          <rect x="1.5" y="-6" width="12" height="40" rx="4" fill="#3A2A20" />
-          <circle cx="7.5" cy="6" r="1.6" fill="#D8C9A8" />
-          <circle cx="7.5" cy="22" r="1.6" fill="#D8C9A8" />
-          <g transform="translate(-34 -40)" className="board-claw">
-            <circle cx="0" cy="0" r="7" />
-            <circle cx="0" cy="15" r="7" />
-            <circle cx="0" cy="30" r="7" />
-          </g>
+      {!compact && leftHanded && (
+        <g transform="translate(116 18)">
+          <rect width="74" height="26" rx="13" fill="#355E47" />
+          <text x="37" y="17.5" className="board-chip-text" textAnchor="middle">
+            LH
+          </text>
         </g>
       )}
 

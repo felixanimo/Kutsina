@@ -12,7 +12,7 @@ export type Difficulty = 'Beginner' | 'Intermediate' | 'Precision';
 
 export type PrepStage = 'aromatics' | 'hearty' | 'delicate';
 
-export type AppMode = 'home' | 'cook' | 'ingredient' | 'library' | 'prep';
+export type AppMode = 'home' | 'cook' | 'train' | 'ingredient' | 'library' | 'prep';
 
 export type LearnerMode = 'home' | 'student' | 'comfort';
 

@@ -196,9 +196,9 @@ img {
 .tabbar {
   position: fixed;
   inset: auto 0 0 0;
-  z-index: 30;
+  z-index: var(--z-bottom-nav, 70);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   background: rgba(28, 25, 23, 0.96);
@@ -210,13 +210,21 @@ img {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
+  min-width: 0;
   min-height: 44px;
-  font-size: 11px;
+  padding: 0 2px;
+  font-size: 10px;
   font-weight: 500;
   color: rgba(250, 246, 240, 0.55);
   transition: color 0.2s;
   position: relative;
+}
+.tab span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .tab[aria-current='page'] {
   color: var(--linen);
@@ -237,7 +245,7 @@ img {
   transition: transform 0.18s var(--ease-spring);
 }
 
-@media (min-width: 900px) {
+@media (min-width: 960px) {
   .topnav {
     display: flex;
   }
@@ -1219,7 +1227,6 @@ img {
   border: 1px solid var(--line);
   background: #fff;
   overflow: hidden;
-  animation: view-in 0.45s var(--ease-out) both;
 }
 .compare-board {
   background: var(--maple);
@@ -1736,7 +1743,7 @@ img {
 }
 
 .stage-enter {
-  animation: stageEnter 260ms var(--ease-out) both;
+  animation: stageEnter 240ms var(--ease-out) backwards;
 }
 
 .workspace-top-nav {
@@ -2676,6 +2683,17 @@ body {
   pointer-events: none;
 }
 
+@keyframes bubbleToastIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, calc(-50% + 6px), 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, -50%, 0) scale(1);
+  }
+}
+
 /* Messenger-style pop-out speech alert beside the bubble */
 .bubble-toast {
   position: absolute;
@@ -2692,7 +2710,7 @@ body {
   box-shadow: 0 14px 32px -12px rgba(28, 25, 23, 0.4);
   white-space: nowrap;
   max-width: min(260px, calc(100vw - 96px));
-  animation: stageEnter 220ms var(--ease-out) both;
+  animation: bubbleToastIn 220ms var(--ease-out) backwards;
 }
 
 .bubble-side-right .bubble-toast {
@@ -2989,7 +3007,7 @@ html {
 .topbar-v2 {
   position: sticky;
   top: 0;
-  z-index: 30;
+  z-index: var(--z-topbar, 50);
   min-height: var(--topbar-h);
   padding: 8px clamp(12px, 2.5vw, 24px);
   display: flex;
@@ -2998,6 +3016,7 @@ html {
   background: rgba(250, 246, 240, 0.94);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
+  overflow-x: clip;
 }
 
 .topbar-v2.is-home-top {
@@ -3058,7 +3077,7 @@ html {
   flex-shrink: 0;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 959px) {
   .topbar-v2 .topnav {
     display: none;
   }
@@ -3165,7 +3184,7 @@ html:has(.is-home-view) {
   scroll-snap-align: start;
   scroll-snap-stop: normal;
   padding: clamp(28px, 4.5vw, 56px) clamp(18px, 4vw, 56px);
-  overflow: hidden;
+  overflow-x: clip;
 }
 
 .home-container {
@@ -3570,7 +3589,7 @@ html:has(.is-home-view) {
 .home-phil-copy {
   display: grid;
   gap: 14px;
-  animation: stageEnter 260ms var(--ease-out) both;
+  animation: stageEnter 240ms var(--ease-out) backwards;
 }
 
 .home-phil-copy h2 {
@@ -3689,7 +3708,6 @@ html:has(.is-home-view) {
   box-shadow: 0 24px 60px -28px rgba(28, 25, 23, 0.35);
   display: grid;
   gap: 12px;
-  animation: stageEnter 260ms var(--ease-out) both;
 }
 
 .home-cuisine-card h2 {
@@ -3776,7 +3794,7 @@ html:has(.is-home-view) {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: 32px;
-  animation: stageEnter 240ms var(--ease-out) both;
+  animation: stageEnter 240ms var(--ease-out) backwards;
 }
 
 .home-arsenal-copy {
@@ -4015,11 +4033,15 @@ html:has(.is-home-view) {
 }
 
 .home-container,
-.home-hero-inner,
-.main {
+.home-hero-inner {
   position: relative;
   z-index: var(--z-content);
   isolation: isolate;
+}
+
+.main {
+  position: relative;
+  z-index: var(--z-content);
 }
 
 .home-screen {
@@ -4056,7 +4078,7 @@ html:has(.is-home-view) {
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   align-items: center;
   gap: clamp(20px, 3.5vw, 40px);
-  animation: stageEnter 260ms var(--ease-out) both;
+  animation: stageEnter 240ms var(--ease-out) backwards;
 }
 
 .home-cuisine-preview {
@@ -4327,5 +4349,1652 @@ html:has(.is-home-view) {
   .compare-card {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* =================================================================
+   Visual Knife Cut Atlas (Easiest -> Hardest + SVG Card Previews)
+   ================================================================= */
+
+.cut-grid-visual {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+}
+
+.cut-card-visual {
+  padding: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  background: #fffdf9;
+  border-radius: var(--r-md);
+}
+
+.cut-card-board {
+  position: relative;
+  background: var(--maple);
+  border-bottom: 1px solid var(--studio-border);
+}
+
+.cut-ladder-num {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  background: var(--walnut);
+  color: var(--studio-gold);
+  border: 1px solid rgba(244, 211, 140, 0.35);
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.cut-tier-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  box-shadow: 0 4px 10px -4px rgba(28, 25, 23, 0.35);
+}
+
+.cut-card-body {
+  padding: 14px 16px 16px;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.tier-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tier-pip {
+  width: 14px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--linen-2);
+  border: 1px solid rgba(28, 25, 23, 0.08);
+}
+
+.tier-pip.is-on {
+  background: linear-gradient(90deg, var(--chili), var(--amber));
+  border-color: transparent;
+}
+
+@media (max-width: 520px) {
+  .cut-grid-visual {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =================================================================
+   Full Product Suite: Module 0 Safety, End-to-End Cook Loop,
+   Serving Scaler, Left-Handed Mirror, Wake Lock, Print & Blade Motion
+   ================================================================= */
+
+/* Keep static crisp shadow on knife — never animate filter: drop-shadow() infinitely on mobile GPU */
+.board-knife-live {
+  animation: knife-in 0.45s var(--ease-out) backwards;
+}
+
+/* Top bar safety pill */
+.pill-safety {
+  background: var(--walnut);
+  color: var(--studio-gold);
+  border-color: rgba(244, 211, 140, 0.35);
+}
+
+.pill-safety:hover {
+  background: #2b231d;
+  color: #fffdf9;
+}
+
+/* Dish Intro top toolbar (Servings + Safe Setup + Print) */
+.intro-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: -10px;
+}
+
+.intro-top-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.scaler-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: #fffdf9;
+  border: 1px solid var(--studio-border);
+  font-size: 0.78rem;
+}
+
+.scaler-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--muted);
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+.scaler-btn.is-active {
+  background: var(--walnut);
+  color: var(--studio-gold);
+}
+
+.intro-hero-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  flex-shrink: 0;
+}
+
+.intro-hero-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(250, 246, 240, 0.25);
+  color: rgba(250, 246, 240, 0.9);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.intro-hero-ghost:hover {
+  border-color: var(--studio-gold);
+  color: var(--studio-gold);
+}
+
+.intro-extra-tips {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 6px;
+  font-size: 0.84rem;
+  color: var(--walnut-2);
+}
+
+/* Flow Stepper & Kitchen Tools inside Compact Header */
+.flow-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(250, 246, 240, 0.08);
+  border: 1px solid rgba(250, 246, 240, 0.14);
+}
+
+.flow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  min-height: 32px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: rgba(250, 246, 240, 0.72);
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.flow-pill.is-active {
+  background: var(--studio-gold);
+  color: var(--walnut);
+}
+
+.prep-compact-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.prep-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  min-height: 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(250, 246, 240, 0.22);
+  background: rgba(250, 246, 240, 0.08);
+  color: rgba(250, 246, 240, 0.88);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.prep-tool-btn:hover {
+  border-color: var(--studio-gold);
+}
+
+.prep-tool-btn.is-on {
+  background: var(--sage);
+  border-color: var(--sage);
+  color: #fffdf9;
+}
+
+/* Elbow-friendly bottom action bar for wet-handed mobile cooks */
+.elbow-bar {
+  position: sticky;
+  bottom: 10px;
+  z-index: var(--z-subbar);
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: rgba(255, 253, 249, 0.96);
+  border: 1px solid var(--studio-border);
+  box-shadow: 0 18px 40px -22px rgba(28, 25, 23, 0.5);
+  backdrop-filter: blur(10px);
+}
+
+.elbow-btn {
+  min-height: 46px;
+  font-weight: 700;
+}
+
+.btn-cook-handoff {
+  background: var(--chili);
+  color: #fffdf9;
+}
+
+.control-group-wrap {
+  flex-wrap: wrap;
+}
+
+/* Post-Prep Stovetop Cook Stage */
+.cook-stage-shell {
+  display: grid;
+  gap: 18px;
+  background: #fffdf9;
+  border: 1px solid var(--studio-border);
+  border-radius: var(--r-lg);
+  padding: clamp(18px, 3vw, 28px);
+  box-shadow: var(--studio-shadow);
+}
+
+.cook-stage-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.cook-stage-head h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  margin: 4px 0;
+}
+
+.stovetop-list {
+  display: grid;
+  gap: 12px;
+}
+
+.stovetop-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--linen);
+  transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+
+.stovetop-card.is-done {
+  background: var(--sage-soft);
+  border-color: rgba(53, 94, 71, 0.38);
+}
+
+.stovetop-check {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--studio-border);
+  background: #fffdf9;
+  color: var(--walnut);
+  font-weight: 700;
+}
+
+.stovetop-card.is-done .stovetop-check {
+  background: var(--sage);
+  border-color: var(--sage);
+  color: #fffdf9;
+}
+
+.stovetop-body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stovetop-body h3 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+
+.stovetop-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  color: var(--walnut-2);
+}
+
+.save-dinner-card {
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: #fffaf0;
+  border: 1px solid rgba(185, 130, 30, 0.35);
+  border-left: 4px solid var(--amber);
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.cook-stage-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Module 0: Knife Handling & Safe Start Modal Drawer */
+.basics-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(15, 13, 12, 0.65);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.basics-sheet {
+  width: min(760px, 100%);
+  max-height: min(88dvh, 780px);
+  overflow-y: auto;
+  display: grid;
+  gap: 16px;
+  padding: clamp(18px, 3vw, 26px);
+  border-radius: var(--r-lg);
+  background: #fffdf9;
+  border: 1px solid var(--studio-border);
+  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.6);
+}
+
+.basics-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.basics-head h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  margin-top: 3px;
+}
+
+.basics-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.basics-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--linen);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.basics-pill-btn.is-active {
+  background: var(--sage);
+  border-color: var(--sage);
+  color: #fffdf9;
+}
+
+.basics-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--linen-2);
+  color: var(--walnut);
+}
+
+.basics-progress-bar {
+  display: grid;
+  gap: 6px;
+}
+
+.basics-progress-copy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.8rem;
+}
+
+.basics-ready-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--sage);
+  font-weight: 700;
+}
+
+.basics-list {
+  display: grid;
+  gap: 10px;
+}
+
+.basics-step {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--linen);
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+.basics-step.is-done {
+  background: var(--sage-soft);
+  border-color: rgba(53, 94, 71, 0.35);
+}
+
+.basics-check {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--walnut);
+  color: var(--studio-gold);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.basics-step.is-done .basics-check {
+  background: var(--sage);
+  color: #fffdf9;
+}
+
+.basics-step-body {
+  display: grid;
+  gap: 2px;
+}
+
+.basics-step-body strong {
+  font-size: 0.96rem;
+}
+
+.basics-step-body p {
+  font-size: 0.88rem;
+  color: var(--walnut-2);
+}
+
+.basics-why {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.basics-care {
+  display: grid;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.basics-care-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+}
+
+.basics-care-card {
+  padding: 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--linen);
+  display: grid;
+  gap: 4px;
+}
+
+.basics-care-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+
+.basics-care-top span {
+  color: var(--chili);
+  font-weight: 700;
+  font-size: 0.72rem;
+}
+
+.basics-care-card p {
+  font-size: 0.8rem;
+  color: var(--walnut-2);
+}
+
+.basics-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.basics-foot p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 48ch;
+}
+
+/* Mobile polish */
+@media (max-width: 720px) {
+  .elbow-bar {
+    bottom: calc(var(--tabbar-h) + 6px);
+  }
+
+  .prep-compact-tools {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* Clean Large-Print Card Output (Student Exam Rubrics + Comfort 55+) */
+@media print {
+  .topbar,
+  .tabbar,
+  .bubble-dock,
+  .home-dot-rail,
+  .elbow-bar,
+  .prep-compact-tools,
+  .intro-top-tools,
+  .basics-head-actions,
+  .basics-foot button {
+    display: none !important;
+  }
+
+  body,
+  .app,
+  .basics-sheet {
+    background: #fff !important;
+    color: #000 !important;
+    box-shadow: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-knife-live {
+    animation: none !important;
+  }
+}
+
+/* =================================================================
+   Knife Training Ground — Professional Studio Theme & 5-Col Portals
+   ================================================================= */
+
+/* Upgrade Home Screen 06 to 5 crisp vertical portal columns */
+.home-portal-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.portal-train {
+  background: linear-gradient(180deg, #271b2e 0%, #6b3a5b 120%);
+}
+
+@media (max-width: 1080px) {
+  .home-portal-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .home-portal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 500px) {
+  .home-portal-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Training Ground View */
+.train-view {
+  display: grid;
+  gap: 20px;
+}
+
+.train-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) auto;
+  align-items: center;
+  gap: clamp(18px, 3vw, 32px);
+  padding: clamp(22px, 3.5vw, 36px);
+  border-radius: var(--r-lg);
+  background: var(--studio-dark-bg);
+  color: var(--linen);
+  border: 1px solid var(--studio-border-dark);
+  box-shadow: var(--studio-shadow-dark);
+}
+
+.train-hero .eyebrow {
+  color: rgba(250, 246, 240, 0.72);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.train-hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 4vw, 2.9rem);
+  line-height: 1.06;
+  margin-top: 6px;
+}
+
+.train-hero h1 em {
+  color: var(--studio-gold);
+  font-style: italic;
+}
+
+.train-hero-sub {
+  margin-top: 10px;
+  font-size: 0.96rem;
+  color: rgba(250, 246, 240, 0.8);
+  max-width: 58ch;
+}
+
+.train-hero-actions {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mastery-ring-card {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(250, 246, 240, 0.05);
+  border: 1px solid rgba(244, 211, 140, 0.2);
+}
+
+.mastery-ring-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.mastery-ring-track {
+  fill: none;
+  stroke: rgba(250, 246, 240, 0.14);
+  stroke-width: 8;
+}
+
+.mastery-ring-fill {
+  fill: none;
+  stroke: var(--studio-gold);
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 400ms var(--ease-out);
+}
+
+.mastery-ring-text {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+}
+
+.mastery-ring-text strong {
+  font-size: 1.45rem;
+  color: var(--studio-gold);
+}
+
+.mastery-ring-text span {
+  font-size: 0.7rem;
+  color: rgba(250, 246, 240, 0.72);
+}
+
+@media (max-width: 720px) {
+  .train-hero {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+}
+
+.train-track-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: var(--r-md);
+  background: var(--sage-soft);
+  border: 1px solid rgba(53, 94, 71, 0.3);
+  border-left: 4px solid var(--sage);
+  color: #1f3c2c;
+}
+
+.train-track-banner strong {
+  display: block;
+  font-size: 0.94rem;
+}
+
+.train-track-banner p {
+  font-size: 0.86rem;
+  margin-top: 2px;
+}
+
+/* Safety Gate Card */
+.safety-gate-card {
+  padding: 18px 20px;
+  border-radius: var(--r-lg);
+  background: #fffdf9;
+  border: 1px solid var(--studio-border);
+  border-left: 4px solid var(--chili);
+  box-shadow: var(--studio-shadow);
+  display: grid;
+  gap: 14px;
+}
+
+.safety-gate-card.is-unlocked {
+  border-left-color: var(--sage);
+}
+
+.safety-gate-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.safety-gate-head h2 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  margin-top: 2px;
+}
+
+.safety-gate-count {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--walnut);
+  color: var(--studio-gold);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.safety-gate-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 10px;
+}
+
+.safety-gate-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--linen);
+  font-size: 0.86rem;
+  font-weight: 600;
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+.safety-gate-btn.is-checked {
+  background: var(--sage-soft);
+  border-color: rgba(53, 94, 71, 0.4);
+}
+
+.safety-gate-pip {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1.5px solid var(--studio-border);
+  background: #fffdf9;
+  display: grid;
+  place-items: center;
+}
+
+.safety-gate-btn.is-checked .safety-gate-pip {
+  background: var(--sage);
+  border-color: var(--sage);
+  color: #fffdf9;
+}
+
+/* 4-Tier Difficulty Ladder */
+.train-section {
+  display: grid;
+  gap: 14px;
+}
+
+.train-tier-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 860px) {
+  .train-tier-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .train-tier-tabs {
+    grid-template-columns: 1fr;
+  }
+}
+
+.train-tier-tab {
+  display: grid;
+  gap: 3px;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: #fffdf9;
+  border: 1px solid var(--studio-border);
+  box-shadow: var(--studio-shadow);
+  transition: transform 160ms var(--ease-out), border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+
+.train-tier-tab:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: var(--chili);
+}
+
+.train-tier-tab.is-active {
+  background: var(--studio-dark-bg);
+  color: var(--linen);
+  border-color: var(--studio-gold);
+}
+
+.train-tier-status {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--chili);
+}
+
+.train-tier-tab.is-active .train-tier-status {
+  color: var(--studio-gold);
+}
+
+.train-tier-tab strong {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+.train-tier-tol {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.train-tier-tab.is-active .train-tier-tol {
+  color: rgba(250, 246, 240, 0.72);
+}
+
+.train-tier-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: var(--r-sm);
+  background: var(--linen-2);
+  font-size: 0.88rem;
+}
+
+.train-tier-summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.train-drill-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .train-drill-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.train-drill-list {
+  display: grid;
+  gap: 10px;
+}
+
+.train-drill-card {
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: #fffdf9;
+  border: 1px solid var(--studio-border);
+  box-shadow: var(--studio-shadow);
+  display: grid;
+  gap: 4px;
+  transition: transform 150ms var(--ease-out), border-color 150ms var(--ease-out);
+}
+
+.train-drill-card:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: var(--chili);
+}
+
+.train-drill-card.is-active {
+  border-color: var(--chili);
+  box-shadow: 0 0 0 2px rgba(200, 75, 49, 0.16), var(--studio-shadow);
+}
+
+.train-drill-card.is-done {
+  border-left: 4px solid var(--sage);
+}
+
+.train-drill-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.train-done-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--sage-soft);
+  color: var(--sage);
+  font-weight: 700;
+}
+
+.train-drill-card h3 {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+}
+
+.train-drill-meta {
+  font-size: 0.74rem;
+  color: var(--walnut-2);
+}
+
+.train-player-card,
+.train-card {
+  padding: clamp(18px, 2.5vw, 24px);
+  border-radius: var(--r-lg);
+  background: #fffdf9;
+  border: 1px solid var(--studio-border);
+  box-shadow: var(--studio-shadow);
+  display: grid;
+  gap: 14px;
+}
+
+.train-player-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.train-player-head h2,
+.train-card h2 {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  margin-top: 2px;
+}
+
+.train-pass-box {
+  padding: 10px 14px;
+  border-radius: var(--r-sm);
+  background: var(--chili-soft);
+  border-left: 3px solid var(--chili);
+  font-size: 0.86rem;
+  color: var(--walnut);
+}
+
+.train-steps {
+  display: grid;
+  gap: 10px;
+}
+
+.train-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.92rem;
+}
+
+.train-step-num {
+  min-width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--walnut);
+  color: var(--studio-gold);
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.train-player-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Tools Grid (Tolerance Ruler + RhythmPacer / Handling + Rubric) */
+.train-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .train-tools-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tol-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tol-chip {
+  width: auto !important;
+  height: auto !important;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--linen);
+  font-size: 0.72rem;
+}
+
+.tol-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.tol-slider {
+  display: grid;
+  gap: 6px;
+  font-size: 0.82rem;
+}
+
+.tol-slider input[type="range"] {
+  width: 100%;
+  accent-color: var(--chili);
+}
+
+.tol-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.tol-pass {
+  background: var(--sage-soft);
+  color: var(--sage);
+}
+
+.tol-near {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.tol-retry {
+  background: var(--chili-soft);
+  color: var(--chili);
+}
+
+/* 5 Handling Mechanics Accordion */
+.mech-list {
+  display: grid;
+  gap: 8px;
+}
+
+.mech-item {
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--linen);
+  overflow: hidden;
+}
+
+.mech-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: 0.92rem;
+}
+
+.mech-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--walnut);
+  color: var(--studio-gold);
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.mech-body {
+  padding: 0 14px 12px 50px;
+  display: grid;
+  gap: 6px;
+  font-size: 0.86rem;
+  color: var(--walnut-2);
+}
+
+.mech-err {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 5px;
+  color: var(--chili);
+  font-size: 0.82rem;
+}
+
+/* Self-Scoring Rubric */
+.rubric-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rubric-score-box {
+  display: grid;
+  justify-items: center;
+  padding: 8px 14px;
+  border-radius: var(--r-sm);
+  background: var(--studio-dark-bg);
+  color: var(--studio-gold);
+}
+
+.rubric-score-box strong {
+  font-size: 1.25rem;
+}
+
+.rubric-list {
+  display: grid;
+  gap: 10px;
+}
+
+.rubric-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--linen);
+  border: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.rubric-row strong {
+  display: block;
+  font-size: 0.88rem;
+}
+
+.rubric-hint {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.rubric-btns {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.rubric-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--studio-border);
+  background: #fffdf9;
+  font-weight: 700;
+  color: var(--walnut-2);
+}
+
+.rubric-btn.is-active {
+  background: var(--walnut);
+  color: var(--studio-gold);
+  border-color: var(--walnut);
+}
+
+.rubric-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mastery-ring-fill,
+  .train-tier-tab,
+  .train-drill-card {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .train-hero-actions,
+  .train-player-actions,
+  .pacer {
+    display: none !important;
+  }
+
+  .train-card,
+  .train-player-card,
+  .safety-gate-card {
+    break-inside: avoid;
+  }
+}
+
+/* =================================================================
+   Connected Family Parity: Ingredient Links & Unified My Board Hub
+   ================================================================= */
+
+.compare-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.compare-sub-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--linen);
+  transition: border-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.compare-sub-link:hover {
+  border-color: var(--chili);
+  color: var(--chili);
+}
+
+.hub-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+@media (max-width: 720px) {
+  .hub-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hub-tile {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--r-md);
+  background: #fffdf9;
+  border: 1px solid var(--studio-border);
+  box-shadow: var(--studio-shadow);
+  transition: transform 160ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+
+.hub-tile:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: var(--chili);
+}
+
+.hub-tile svg {
+  color: var(--chili);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.hub-tile > div {
+  display: grid;
+  gap: 1px;
+}
+
+.hub-tile-val {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--chili);
+}
+
+.hub-tile strong {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: var(--walnut);
+}
+
+.hub-tile-sub {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.empty-hub-box {
+  display: grid;
+  gap: 12px;
+}
+
+/* =================================================================
+   Luxury Editorial Tab Transitions & Magnetic Sliding Indicators
+   (GPU Compositor-Only: transform + opacity — zero layout thrash)
+   ================================================================= */
+
+:root {
+  --tab-dur: 300ms;
+  --pill-dur: 280ms;
+  --studio-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --tab-shift: 26px;
+}
+
+/* Magnetic container & sliding 1px GPU indicator */
+.mag-nav {
+  position: relative;
+  isolation: isolate;
+}
+
+.mag-item {
+  position: relative;
+  z-index: 2;
+  transition: color 200ms var(--studio-ease), transform 140ms var(--studio-ease);
+}
+
+.mag-item:active {
+  transform: scale(0.96);
+}
+
+.mag-pill {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  transform-origin: left center;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  transition: transform var(--pill-dur) var(--studio-ease), opacity 180ms var(--studio-ease);
+}
+
+.mag-pill.is-ready {
+  opacity: 1;
+}
+
+.mag-pill.is-instant {
+  transition: none !important;
+}
+
+/* Topbar dark-walnut magnetic pill */
+.mag-pill-top {
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--studio-dark-bg);
+  box-shadow: 0 6px 18px -8px rgba(28, 25, 23, 0.6);
+}
+
+/* Clear static active background so the sliding pill does the talking */
+.topnav.mag-nav .topnav-link[aria-current="page"] {
+  background: transparent;
+  color: var(--studio-gold);
+}
+
+/* Lens switch magnetic pill */
+.mag-pill-lens {
+  top: 3px;
+  bottom: 3px;
+  border-radius: 999px;
+  background: var(--walnut);
+  box-shadow: 0 4px 12px -6px rgba(28, 25, 23, 0.55);
+}
+
+.lens-switch.mag-nav .lens-btn.is-active {
+  background: transparent;
+  color: var(--studio-gold);
+}
+
+/* Mobile bottom tabbar warm-gold gliding blade indicator */
+.mag-pill-bottom {
+  top: 0;
+  height: 3px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(90deg, var(--chili), var(--studio-gold));
+  box-shadow: 0 2px 10px rgba(244, 211, 140, 0.55);
+}
+
+/* Disable old static top border on mobile tabs so gliding bar shines */
+.tabbar.mag-nav .tab::before {
+  display: none !important;
+}
+
+/* Warm-gold hairline blade sweep along sticky topbar on every tab switch */
+@keyframes topbarBladeSweep {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+    opacity: 0;
+  }
+}
+
+.topbar-blade-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, var(--chili) 25%, var(--studio-gold) 65%, transparent 100%);
+  pointer-events: none;
+  z-index: 6;
+  animation: topbarBladeSweep 460ms var(--studio-ease) both;
+}
+
+/* Directional Page Stage Cross-Slide — uses fill-mode: backwards so transform releases
+   immediately after 300ms and never traps position: fixed / sticky descendants. */
+@keyframes stageSlideForward {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--tab-shift), 6px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes stageSlideBackward {
+  from {
+    opacity: 0;
+    transform: translate3d(calc(var(--tab-shift) * -1), 6px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.tab-stage-forward {
+  animation: stageSlideForward var(--tab-dur) var(--studio-ease) backwards;
+}
+
+.tab-stage-backward {
+  animation: stageSlideBackward var(--tab-dur) var(--studio-ease) backwards;
+}
+
+/* Prevent double/triple nested entrance flashing when switching tabs */
+.tab-stage > .view,
+.tab-stage > .view.stage-enter {
+  animation: none !important;
+}
+
+@keyframes itemLiftIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Release transform after stagger completes so :hover and :active lift always work */
+.tab-stage .dish-grid > li,
+.tab-stage .cut-grid-visual > li,
+.tab-stage .compare-grid > li,
+.tab-stage .hub-strip > .hub-tile,
+.tab-stage .train-drill-list > .train-drill-card {
+  animation: itemLiftIn 300ms var(--studio-ease) backwards;
+}
+
+.tab-stage .dish-grid > li:nth-child(2),
+.tab-stage .cut-grid-visual > li:nth-child(2),
+.tab-stage .compare-grid > li:nth-child(2),
+.tab-stage .hub-strip > .hub-tile:nth-child(2),
+.tab-stage .train-drill-list > .train-drill-card:nth-child(2) { animation-delay: 35ms; }
+
+.tab-stage .dish-grid > li:nth-child(3),
+.tab-stage .cut-grid-visual > li:nth-child(3),
+.tab-stage .compare-grid > li:nth-child(3),
+.tab-stage .hub-strip > .hub-tile:nth-child(3),
+.tab-stage .train-drill-list > .train-drill-card:nth-child(3) { animation-delay: 70ms; }
+
+.tab-stage .dish-grid > li:nth-child(4),
+.tab-stage .cut-grid-visual > li:nth-child(4),
+.tab-stage .compare-grid > li:nth-child(4),
+.tab-stage .train-drill-list > .train-drill-card:nth-child(4) { animation-delay: 105ms; }
+
+.tab-stage .dish-grid > li:nth-child(5),
+.tab-stage .cut-grid-visual > li:nth-child(5),
+.tab-stage .compare-grid > li:nth-child(5) { animation-delay: 140ms; }
+
+.tab-stage .dish-grid > li:nth-child(6),
+.tab-stage .cut-grid-visual > li:nth-child(6),
+.tab-stage .compare-grid > li:nth-child(6) { animation-delay: 175ms; }
+
+/* Tactile press feedback across primary interactive controls */
+.pill:active,
+.dish-card:active,
+.cut-card:active,
+.compare-card:active,
+.hub-tile:active,
+.train-tier-tab:active,
+.train-drill-card:active,
+.home-portal-col:active {
+  transform: scale(0.975);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mag-pill,
+  .mag-item,
+  .topbar-blade-sweep,
+  .tab-stage-forward,
+  .tab-stage-backward,
+  .tab-stage .dish-grid > li,
+  .tab-stage .cut-grid-visual > li,
+  .tab-stage .compare-grid > li,
+  .tab-stage .hub-strip > .hub-tile,
+  .tab-stage .train-drill-list > .train-drill-card {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
   }
 }

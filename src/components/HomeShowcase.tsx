@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowRight,
   Bell,
@@ -8,8 +9,10 @@ import {
   ChevronDown,
   ClipboardCheck,
   Clock,
+  Crosshair,
   GraduationCap,
   HeartHandshake,
+  ShieldCheck,
   Sparkles,
 } from 'lucide-react';
 import type { AppMode, CuisineId, LearnerMode } from '../types';
@@ -24,6 +27,7 @@ interface HomeShowcaseProps {
   onOpenCuisine: (cuisine: CuisineId) => void;
   onOpenCut: (cutId: string) => void;
   onSelectLens: (lens: LearnerMode) => void;
+  onOpenBasics: () => void;
   onTriggerDemoTimer: () => void;
 }
 
@@ -82,11 +86,19 @@ const STORY_TABS = [
 const PORTALS = [
   {
     mode: 'cook' as AppMode,
-    eyebrow: '14 Dishes · 6 Cuisines',
+    eyebrow: '14 Knife-First Dishes',
     title: 'Cook by Dish',
-    sub: 'Guided prep order & why each cut matters',
+    sub: 'Guided prep order & stovetop finish',
     icon: ChefHat,
     tone: 'cook',
+  },
+  {
+    mode: 'train' as AppMode,
+    eyebrow: 'Levels 1 → 4 · Drills',
+    title: 'Training Ground',
+    sub: 'Practice produce, mm ruler & rubrics',
+    icon: Crosshair,
+    tone: 'train',
   },
   {
     mode: 'ingredient' as AppMode,
@@ -98,9 +110,9 @@ const PORTALS = [
   },
   {
     mode: 'library' as AppMode,
-    eyebrow: '10 Essential Cuts',
+    eyebrow: '16 Cuts · Easy to Hard',
     title: 'Techniques',
-    sub: 'mm specs, angles, and rhythm pacer drills',
+    sub: 'Visual ladder, mm specs, and rhythm drills',
     icon: BookOpen,
     tone: 'library',
   },
@@ -121,6 +133,7 @@ export function HomeShowcase({
   onOpenCuisine,
   onOpenCut,
   onSelectLens,
+  onOpenBasics,
   onTriggerDemoTimer,
 }: HomeShowcaseProps) {
   const [activeSec, setActiveSec] = useState<string>(SECTION_IDS[0].id);
@@ -186,23 +199,27 @@ export function HomeShowcase({
 
   return (
     <div className="home-snap-shell" ref={rootRef}>
-      {/* Sleek vertical progress dot rail (left side so it never collides with Bubblehead) */}
-      <nav className="home-dot-rail" aria-label="Homepage sections">
-        {SECTION_IDS.map((s, idx) => (
-          <button
-            key={s.id}
-            className={`home-dot${activeSec === s.id ? ' is-active' : ''}`}
-            onClick={() => scrollToSection(s.id)}
-            aria-label={`Jump to ${s.label}`}
-            title={s.label}
-          >
-            <span className="home-dot-pip" />
-            <span className="home-dot-label mono">
-              {String(idx + 1).padStart(2, '0')} · {s.label}
-            </span>
-          </button>
-        ))}
-      </nav>
+      {/* Sleek vertical progress dot rail portaled to body so transforms never trap position:fixed */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <nav className="home-dot-rail" aria-label="Homepage sections">
+            {SECTION_IDS.map((s, idx) => (
+              <button
+                key={s.id}
+                className={`home-dot${activeSec === s.id ? ' is-active' : ''}`}
+                onClick={() => scrollToSection(s.id)}
+                aria-label={`Jump to ${s.label}`}
+                title={s.label}
+              >
+                <span className="home-dot-pip" />
+                <span className="home-dot-label mono">
+                  {String(idx + 1).padStart(2, '0')} · {s.label}
+                </span>
+              </button>
+            ))}
+          </nav>,
+          document.body
+        )}
 
       {/* SCREEN 01 — Grand Hero (Where Winds Meet–inspired full viewport lock) */}
       <section id="home-hero" className="home-screen home-hero">
@@ -230,28 +247,31 @@ export function HomeShowcase({
         </div>
 
         <div className="home-hero-inner">
-          <p className="home-eyebrow mono">Interactive Culinary &amp; Knife-Skills Atlas</p>
+          <p className="home-eyebrow mono">Learn to Handle a Knife · Cook Knife-First Dishes</p>
           <h1 className="home-display-title">
-            <span className="home-script">Craft</span>
+            <span className="home-script">Master the blade</span>
             <strong>KUTSINA</strong>
           </h1>
           <p className="home-hero-sub">
-            Learn how and <em>why</em> every slice changes flavor — built for home cooks, culinary students, and lifelong learners.
+            Start with safe grip and board control, then practice real knife skills by cooking <strong>14 dishes</strong> built around blade work — from first chop to stovetop finish.
           </p>
 
           <div className="home-hero-ctas">
-            <button className="home-cta-primary" onClick={() => onNavigate('cook')}>
-              <ChefHat size={18} aria-hidden="true" /> Start Cooking
+            <button className="home-cta-primary" onClick={() => onNavigate('train')}>
+              <Crosshair size={18} aria-hidden="true" /> Open Training Ground
             </button>
-            <button className="home-cta-secondary" onClick={() => onOpenDish(featuredDish.id)}>
-              <Sparkles size={17} aria-hidden="true" /> Try Sinigang Guide
+            <button className="home-cta-secondary" onClick={() => onNavigate('cook')}>
+              <ChefHat size={17} aria-hidden="true" /> Practice by Cooking
+            </button>
+            <button className="home-cta-secondary" onClick={onOpenBasics}>
+              <ShieldCheck size={17} aria-hidden="true" /> Module 0: Safety
             </button>
           </div>
 
           <ul className="home-hero-metrics mono">
-            <li>14 Dishes</li>
+            <li>14 Knife-First Dishes</li>
+            <li>16 Cuts (Easy → Hard)</li>
             <li>6 Cuisines</li>
-            <li>10 Core Cuts</li>
             <li>Bubblehead Timers</li>
           </ul>
         </div>
@@ -267,10 +287,10 @@ export function HomeShowcase({
         <div className="home-container">
           <button className="home-spotlight-banner" onClick={() => onOpenDish(featuredDish.id)}>
             <div className="home-spotlight-copy">
-              <span className="home-banner-pill mono">Featured Dish · Pilot Flow</span>
+              <span className="home-banner-pill mono">All 14 Dishes · Intro → Prep → Cook</span>
               <h2>{featuredDish.name}</h2>
               <p>
-                Explore ingredients first, sour-savory flavor profile, the Filipino comfort story, and a step-by-step Prep Mode wired to floating Bubblehead timers.
+                Every dish now walks you from safe grip &amp; scaled ingredients through guided knife cuts, flavor story, and stovetop finish synced to Bubblehead timers.
               </p>
               <span className="home-inline-cta">
                 Open interactive guide <ArrowRight size={16} aria-hidden="true" />

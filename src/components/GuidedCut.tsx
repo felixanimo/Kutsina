@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Eye, EyeOff, Grid3x3, Hand, Pause, Play, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Grid3x3, Hand, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import type { CutPatternKey, CutStep, IngredientShapeKey, LearnerMode } from '../types';
 import { CuttingBoardSVG } from './CuttingBoardSVG';
 
@@ -14,6 +14,8 @@ interface GuidedCutProps {
   title: string;
   eyebrow?: string;
   learnerMode?: LearnerMode;
+  leftHanded?: boolean;
+  onToggleLeftHanded?: () => void;
 }
 
 const STEP_MS_BY_MODE: Record<LearnerMode, number> = {
@@ -33,16 +35,45 @@ export function GuidedCut({
   title,
   eyebrow,
   learnerMode = 'home',
+  leftHanded = false,
+  onToggleLeftHanded,
 }: GuidedCutProps) {
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [showGuides, setShowGuides] = useState(true);
   const [showGrid, setShowGrid] = useState(learnerMode === 'student');
+  const [speaking, setSpeaking] = useState(false);
   const last = steps.length - 1;
 
   useEffect(() => {
     if (learnerMode === 'student') setShowGrid(true);
   }, [learnerMode]);
+
+  useEffect(() => () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  }, []);
+
+  const toggleSpeak = () => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const cur = steps[step];
+    const handWord = leftHanded ? 'left-handed mirror view' : 'right-handed view';
+    const utter = new SpeechSynthesisUtterance(
+      `Step ${step + 1}: ${cur.label}. ${cur.instruction} Safety cue: ${cur.clawCue}. Showing ${handWord}.`
+    );
+    utter.rate = learnerMode === 'comfort' ? 0.9 : 1;
+    utter.onend = () => setSpeaking(false);
+    utter.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    window.speechSynthesis.speak(utter);
+  };
 
   useEffect(() => {
     if (!playing) return;
@@ -97,6 +128,7 @@ export function GuidedCut({
           bladeAngleDeg={bladeAngleDeg}
           showGuides={showGuides}
           showGrid={showGrid}
+          leftHanded={leftHanded}
         />
         <div className="board-progress" aria-hidden="true">
           <span style={{ transform: `scaleX(${(step + 1) / steps.length})` }} />
@@ -116,12 +148,20 @@ export function GuidedCut({
             <ChevronRight size={18} />
           </button>
         </div>
-        <div className="control-group">
+        <div className="control-group control-group-wrap">
           <button className="toggle-btn" aria-pressed={showGuides} onClick={() => setShowGuides((v) => !v)}>
             {showGuides ? <Eye size={15} /> : <EyeOff size={15} />} Guides
           </button>
           <button className="toggle-btn" aria-pressed={showGrid} onClick={() => setShowGrid((v) => !v)}>
             <Grid3x3 size={15} /> mm grid
+          </button>
+          {onToggleLeftHanded && (
+            <button className="toggle-btn" aria-pressed={leftHanded} onClick={onToggleLeftHanded} title="Mirror board for left-handed cooks">
+              <Hand size={15} /> {leftHanded ? 'LH' : 'RH'}
+            </button>
+          )}
+          <button className="toggle-btn" aria-pressed={speaking} onClick={toggleSpeak} title="Read current step aloud">
+            {speaking ? <VolumeX size={15} /> : <Volume2 size={15} />} {speaking ? 'Stop' : 'Speak'}
           </button>
         </div>
       </div>

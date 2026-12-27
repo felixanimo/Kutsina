@@ -1,7 +1,7 @@
 {
-  "name": "Kutsina — Knife Skills by Cuisine & Dish",
+  "name": "Kutsina — Knife-First Cooking Studio",
   "short_name": "Kutsina",
-  "description": "Learn how to slice vegetables, fruits, aromatics, and herbs based on what cuisine and dish you are cooking.",
+  "description": "Learn knife handling, drill precision from Level 1 to Level 4, and cook 14 knife-first dishes across 6 cuisines with floating Bubblehead timers.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FAF6F0",
