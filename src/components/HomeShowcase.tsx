@@ -149,6 +149,14 @@ export function HomeShowcase({
     () => DISHES.filter((d) => d.cuisine === activeCuisine.id).length,
     [activeCuisine.id]
   );
+  const activeCuisineSample = useMemo(
+    () => DISHES.find((d) => d.cuisine === activeCuisine.id) ?? DISHES[0],
+    [activeCuisine.id]
+  );
+  const activeCuisineHero = useMemo(
+    () => sortedIngredients(activeCuisineSample)[1] ?? sortedIngredients(activeCuisineSample)[0],
+    [activeCuisineSample]
+  );
 
   // Sync vertical dot rail with currently visible scroll-snap screen
   useEffect(() => {
@@ -357,15 +365,47 @@ export function HomeShowcase({
       {/* SCREEN 04 — Interactive 6-Cuisine Journey Route */}
       <section id="home-cuisines" className="home-screen home-cuisines">
         <div className="home-container home-cuisines-inner">
-          <div className="home-cuisine-card" key={activeCuisine.id}>
-            <p className="home-eyebrow mono">
-              <span className={`dot dot-${activeCuisine.id}`} aria-hidden="true" />
-              Cuisine Journey · {activeCuisine.signatureBlade}
-            </p>
-            <h2>{activeCuisine.name} Knife Philosophy</h2>
-            <p className="home-cuisine-desc">{activeCuisine.knifePhilosophy}</p>
-            <button className="home-cta-primary" onClick={() => onOpenCuisine(activeCuisine.id)}>
-              Explore {activeCuisineCount} {activeCuisine.name} {activeCuisineCount === 1 ? 'dish' : 'dishes'} <ArrowRight size={16} aria-hidden="true" />
+          <div className="home-cuisines-grid" key={activeCuisine.id}>
+            <div className="home-cuisine-card">
+              <p className="home-eyebrow mono">
+                <span className={`dot dot-${activeCuisine.id}`} aria-hidden="true" />
+                Cuisine Journey · {activeCuisine.signatureBlade}
+              </p>
+              <h2>{activeCuisine.name} Knife Philosophy</h2>
+              <p className="home-cuisine-desc">{activeCuisine.knifePhilosophy}</p>
+              <button className="home-cta-primary" onClick={() => onOpenCuisine(activeCuisine.id)}>
+                Explore {activeCuisineCount} {activeCuisine.name} {activeCuisineCount === 1 ? 'dish' : 'dishes'} <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </div>
+
+            <button
+              className="home-cuisine-preview"
+              onClick={() => onOpenDish(activeCuisineSample.id)}
+              aria-label={`Open ${activeCuisineSample.name}`}
+            >
+              <div className="home-cuisine-preview-board">
+                <CuttingBoardSVG
+                  compact
+                  shapeKey={activeCuisineHero.shapeKey}
+                  patternKey={activeCuisineHero.patternKey}
+                  step={3}
+                  targetMm={activeCuisineHero.targetMm}
+                  label={`${activeCuisineSample.name} cut preview`}
+                />
+                <span className={`cuisine-badge badge-${activeCuisine.id}`}>
+                  Signature Dish
+                </span>
+              </div>
+              <div className="home-cuisine-preview-body">
+                <p className="mono home-cuisine-preview-meta">
+                  {activeCuisineSample.ingredients.length} cuts · {activeCuisineSample.prepMinutes} min · {activeCuisineSample.difficulty}
+                </p>
+                <h3>{activeCuisineSample.name}</h3>
+                <p>{activeCuisineSample.localSubtitle}</p>
+                <span className="home-inline-cta-dark">
+                  Inspect dish <ArrowRight size={14} aria-hidden="true" />
+                </span>
+              </div>
             </button>
           </div>
         </div>
@@ -381,7 +421,9 @@ export function HomeShowcase({
                 className={`home-route-node${cuisineIdx === i ? ' is-active' : ''}`}
                 onClick={() => setCuisineIdx(i)}
               >
-                <span className={`home-route-dot dot-${c.id}`} aria-hidden="true" />
+                <span className="home-route-dot-shell" aria-hidden="true">
+                  <span className={`home-route-dot dot-${c.id}`} />
+                </span>
                 <span className="home-route-label">{c.name}</span>
               </button>
             ))}

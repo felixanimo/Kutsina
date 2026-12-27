@@ -3982,3 +3982,350 @@ html:has(.is-home-view) {
     transition: none !important;
   }
 }
+
+/* =================================================================
+   9-Layer Z-Index Architecture & Unified Flagship Studio Theme
+   ================================================================= */
+
+:root {
+  /* Explicit site-wide stacking layers — zero surprise overlaps */
+  --z-backdrop: 10;       /* decorative SVGs & ambient glows */
+  --z-connectors: 20;     /* route rails & timeline connectors */
+  --z-content: 30;        /* cards, heroes & editorial surfaces */
+  --z-subbar: 40;         /* sticky pill strips & step rails */
+  --z-topbar: 50;         /* global sticky navigation header */
+  --z-rail: 60;           /* vertical left scroll-dot rail */
+  --z-bottom-nav: 70;     /* mobile bottom tab bar */
+  --z-bubblehead: 80;     /* draggable Messenger Bubblehead & toast */
+  --z-bubble-panel: 90;   /* expanded Bubblehead drawer / modal */
+
+  /* Unified Flagship Surface Tokens */
+  --studio-dark-bg: radial-gradient(circle at 82% 20%, #2e251f 0%, #171412 62%, #0f0d0c 100%);
+  --studio-gold: #f4d38c;
+  --studio-border: rgba(28, 25, 23, 0.1);
+  --studio-border-dark: rgba(244, 211, 140, 0.2);
+  --studio-shadow: 0 1px 0 rgba(28, 25, 23, 0.04), 0 16px 40px -24px rgba(28, 25, 23, 0.35);
+  --studio-shadow-dark: 0 24px 56px -28px rgba(0, 0, 0, 0.55);
+}
+
+/* Enforce clean stacking-context isolation on every layer */
+.home-hero-backdrop {
+  z-index: var(--z-backdrop);
+  pointer-events: none;
+}
+
+.home-container,
+.home-hero-inner,
+.main {
+  position: relative;
+  z-index: var(--z-content);
+  isolation: isolate;
+}
+
+.home-screen {
+  isolation: isolate;
+}
+
+.topbar-v2 {
+  z-index: var(--z-topbar);
+}
+
+.home-dot-rail {
+  z-index: var(--z-rail);
+}
+
+.tabbar {
+  z-index: var(--z-bottom-nav);
+}
+
+.bubble-dock {
+  z-index: var(--z-bubblehead);
+}
+
+.bubble-panel {
+  z-index: var(--z-bubble-panel);
+}
+
+/* -----------------------------------------------------------------
+   Fix Screen 04 (Cuisine Journey): Route Layering + Balanced Grid
+   ----------------------------------------------------------------- */
+
+.home-cuisines-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: clamp(20px, 3.5vw, 40px);
+  animation: stageEnter 260ms var(--ease-out) both;
+}
+
+.home-cuisine-preview {
+  width: 100%;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: #fffdf9;
+  border: 1px solid var(--studio-border);
+  box-shadow: var(--studio-shadow);
+  transition: transform 200ms var(--ease-out), border-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+}
+
+.home-cuisine-preview:hover {
+  transform: translate3d(0, -3px, 0);
+  border-color: var(--chili);
+  box-shadow: 0 24px 52px -24px rgba(28, 25, 23, 0.42);
+}
+
+.home-cuisine-preview-board {
+  position: relative;
+  background: var(--maple);
+}
+
+.home-cuisine-preview-body {
+  padding: 18px 22px 20px;
+  display: grid;
+  gap: 5px;
+}
+
+.home-cuisine-preview-meta {
+  font-size: 0.74rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.home-cuisine-preview-body h3 {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  color: var(--walnut);
+}
+
+.home-cuisine-preview-body p {
+  font-size: 0.9rem;
+  color: var(--walnut-2);
+}
+
+.home-inline-cta-dark {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--chili);
+}
+
+@media (max-width: 820px) {
+  .home-cuisines-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Route connector sits strictly BELOW dot shells (zero overlap!) */
+.home-route-wrap {
+  isolation: isolate;
+  z-index: var(--z-connectors);
+}
+
+.home-route-line {
+  position: absolute;
+  top: 34px;
+  left: 6%;
+  right: 6%;
+  height: 2px;
+  z-index: 1;
+  background: linear-gradient(90deg, var(--amber), var(--chili), var(--sage));
+  opacity: 0.48;
+  pointer-events: none;
+}
+
+.home-route-nodes {
+  position: relative;
+  z-index: 2;
+}
+
+.home-route-node {
+  position: relative;
+  border-radius: 16px;
+  padding: 6px 10px;
+  outline: none;
+  transition: background-color 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+
+.home-route-node:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--amber), 0 0 0 5px rgba(185, 130, 30, 0.2);
+  background: rgba(255, 253, 249, 0.72);
+}
+
+.home-route-dot-shell {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #f5efe5;
+  display: grid;
+  place-items: center;
+  position: relative;
+  z-index: 2;
+}
+
+.home-route-node.is-active .home-route-dot-shell {
+  background: #fffdf9;
+  box-shadow: 0 0 0 2px rgba(185, 130, 30, 0.5), 0 6px 16px -6px rgba(28, 25, 23, 0.35);
+}
+
+.home-route-dot {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fffdf9;
+  box-shadow: none;
+}
+
+.home-route-node.is-active .home-route-dot {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 3px rgba(185, 130, 30, 0.25);
+}
+
+/* -----------------------------------------------------------------
+   Clean Rounded Focus Rings Across Light & Dark Surfaces
+   ----------------------------------------------------------------- */
+
+:focus-visible {
+  outline: 2px solid var(--chili);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+.home-dark :focus-visible,
+.intro-hero :focus-visible,
+.prep-compact-bar :focus-visible,
+.cook-head-compact :focus-visible,
+.hero :focus-visible {
+  outline-color: var(--studio-gold);
+}
+
+/* -----------------------------------------------------------------
+   Unify Secondary Tabs (Cook, Ingredients, Techniques, My Board)
+   with Home's Flagship Dark-Walnut + Warm-Gold + Chili Editorial Look
+   ----------------------------------------------------------------- */
+
+.cook-head-compact,
+.view > .hero,
+.view > .hero-tight {
+  background: var(--studio-dark-bg);
+  color: var(--linen);
+  border-radius: var(--r-lg);
+  padding: clamp(20px, 3vw, 30px) clamp(20px, 3.5vw, 34px);
+  border: 1px solid var(--studio-border-dark);
+  box-shadow: var(--studio-shadow-dark);
+  margin-bottom: 18px;
+}
+
+.cook-head-compact .eyebrow,
+.view > .hero .eyebrow,
+.view > .hero-tight .eyebrow {
+  color: rgba(250, 246, 240, 0.68);
+}
+
+.cook-title-compact,
+.view > .hero .hero-title,
+.view > .hero-tight .hero-title {
+  color: var(--linen);
+}
+
+.cook-title-compact em,
+.view > .hero .hero-title em,
+.view > .hero-tight .hero-title em {
+  color: var(--studio-gold);
+}
+
+.cook-sub-compact,
+.view > .hero .hero-lede {
+  color: rgba(250, 246, 240, 0.78);
+}
+
+/* Unify Active Filter Pills across all tabs */
+.pill-strip {
+  position: relative;
+  z-index: var(--z-subbar);
+}
+
+.pill {
+  background: #fffdf9;
+  border: 1px solid var(--studio-border);
+  box-shadow: 0 2px 6px -4px rgba(28, 25, 23, 0.25);
+  transition: transform 140ms var(--ease-out), border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+
+.pill:hover {
+  border-color: var(--chili);
+  transform: translate3d(0, -1px, 0);
+}
+
+.pill[aria-pressed="true"] {
+  background: var(--studio-dark-bg);
+  color: var(--studio-gold);
+  border-color: #2e251f;
+}
+
+/* Unify Card Elevation & Hover Depth across ALL tabs */
+.dish-card,
+.cut-card,
+.compare-card,
+.board-summary,
+.quiz,
+.pacer,
+.side-card,
+.prep-panel,
+.guided,
+.insight {
+  border: 1px solid var(--studio-border);
+  box-shadow: var(--studio-shadow);
+  transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+
+.dish-card:hover,
+.cut-card:hover,
+.compare-card:hover {
+  transform: translate3d(0, -3px, 0);
+  border-color: rgba(200, 75, 49, 0.5);
+  box-shadow: 0 22px 48px -26px rgba(28, 25, 23, 0.42);
+}
+
+.dish-card-title,
+.cut-card-name,
+.board-summary h2,
+.quiz-prompt,
+.pacer-title {
+  letter-spacing: -0.01em;
+}
+
+/* Active Top Navigation Pill matches dark-walnut + warm-gold accent */
+.topnav-link[aria-current="page"] {
+  background: var(--studio-dark-bg);
+  color: var(--studio-gold);
+}
+
+.tab[aria-current="page"] {
+  color: var(--studio-gold);
+}
+
+/* Keep philosophy aside harmonized when a cuisine is selected in Cook */
+.philosophy {
+  background: linear-gradient(135deg, #fffdf9 0%, var(--linen-2) 100%);
+  border: 1px solid var(--studio-border);
+  border-left: 4px solid var(--amber);
+  box-shadow: var(--studio-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-cuisines-grid,
+  .home-cuisine-preview,
+  .home-route-node,
+  .pill,
+  .dish-card,
+  .cut-card,
+  .compare-card {
+    animation: none !important;
+    transition: none !important;
+  }
+}
