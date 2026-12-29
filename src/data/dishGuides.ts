@@ -1,3 +1,5 @@
+import { EXPANDED_DISH_GUIDES } from './expandedDishGuides';
+
 export interface FlavorMeter {
   label: string;
   level: 1 | 2 | 3 | 4 | 5;
@@ -624,4 +626,5 @@ export const DISH_GUIDES: Record<string, DishGuide> = {
       },
     ],
   },
+  ...EXPANDED_DISH_GUIDES,
 };

@@ -379,6 +379,7 @@ export default function App() {
             leftHanded={leftHanded}
             onToggleLeftHanded={() => setLeftHanded((v) => !v)}
             onOpenBasics={() => setBasicsOpen(true)}
+            onOpenDish={openDish}
           />
         )}
         {mode === 'prep' && (

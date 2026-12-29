@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Check, ShieldCheck, TriangleAlert } from 'lucide-react';
-import type { Difficulty, KnifeCut, LearnerMode } from '../types';
-import { KNIFE_CUTS } from '../data/kutsinaData';
+import { ArrowLeft, ArrowRight, Check, ChefHat, ShieldCheck, TriangleAlert } from 'lucide-react';
+import type { Difficulty, Dish, DishIngredient, KnifeCut, LearnerMode } from '../types';
+import { DISHES, KNIFE_CUTS, getCuisineMeta } from '../data/kutsinaData';
 import { CuttingBoardSVG } from './CuttingBoardSVG';
 import { GuidedCut } from './GuidedCut';
 import { RhythmPacer } from './RhythmPacer';
@@ -11,22 +11,45 @@ const DIFFS: (Difficulty | 'all')[] = ['all', 'Beginner', 'Intermediate', 'Preci
 // Strict easiest -> hardest progression across the entire knife atlas
 const EASIEST_TO_HARDEST_ORDER = [
   'mince-crush',
+  'pai-smash',
   'wedges',
+  'hangetsu',
+  'ichogiri',
   'bias',
   'rangiri',
   'cheek-cube',
+  'pont-neuf',
   'large-dice',
   'pole-to-pole',
   'paysanne-rounds',
   'batonnet',
   'medium-dice',
+  'tanzaku',
+  'lozenge',
+  'hasselback',
+  'supreme',
   'chiffonade',
   'julienne',
   'small-dice-concasse',
   'brunoise',
   'sengiri',
   'fine-brunoise',
+  'katsuramuki',
+  'tourne',
 ] as const;
+
+function dishesForCut(cutId: string): { dish: Dish; ingredient: DishIngredient }[] {
+  const seen = new Set<string>();
+  const matches: { dish: Dish; ingredient: DishIngredient }[] = [];
+  for (const dish of DISHES) {
+    const ing = dish.ingredients.find((i) => i.cutId === cutId);
+    if (ing && !seen.has(dish.id)) {
+      seen.add(dish.id);
+      matches.push({ dish, ingredient: ing });
+    }
+  }
+  return matches;
+}
 
 const DIFF_META: Record<Difficulty, { tier: string; dots: number }> = {
   Beginner: { tier: 'T1 · Easy', dots: 1 },
@@ -41,6 +64,7 @@ interface Props {
   leftHanded?: boolean;
   onToggleLeftHanded?: () => void;
   onOpenBasics?: () => void;
+  onOpenDish?: (dishId: string, ingredientId?: string) => void;
 }
 
 export function CutLibrary({
@@ -50,6 +74,7 @@ export function CutLibrary({
   leftHanded = false,
   onToggleLeftHanded,
   onOpenBasics,
+  onOpenDish,
 }: Props) {
   const [diff, setDiff] = useState<Difficulty | 'all'>('all');
   const cut = cutId ? KNIFE_CUTS.find((c) => c.id === cutId) : undefined;
@@ -71,6 +96,7 @@ export function CutLibrary({
         leftHanded={leftHanded}
         onToggleLeftHanded={onToggleLeftHanded}
         onOpenBasics={onOpenBasics}
+        onOpenDish={onOpenDish}
       />
     );
   }
@@ -106,6 +132,7 @@ export function CutLibrary({
         {list.map((c) => {
           const ladderIdx = sortedAll.findIndex((item) => item.id === c.id) + 1;
           const meta = DIFF_META[c.difficulty];
+          const assigned = dishesForCut(c.id);
           return (
             <li key={c.id}>
               <button className="cut-card cut-card-visual" onClick={() => onSelectCut(c.id)}>
@@ -138,6 +165,15 @@ export function CutLibrary({
                   {c.localTerm && <p className="cut-card-local">{c.localTerm}</p>}
                   <MmScale mm={c.scaleMmNumeric} />
                   <p className="cut-card-best">{c.bestFor}</p>
+                  {assigned.length > 0 && (
+                    <p className="cut-card-dish mono">
+                      <ChefHat size={12} aria-hidden="true" />
+                      <span>
+                        {assigned[0].dish.name}
+                        {assigned.length > 1 ? ` +${assigned.length - 1}` : ''}
+                      </span>
+                    </p>
+                  )}
                 </div>
               </button>
             </li>
@@ -165,6 +201,7 @@ function CutDetail({
   leftHanded,
   onToggleLeftHanded,
   onOpenBasics,
+  onOpenDish,
 }: {
   cut: KnifeCut;
   onBack: () => void;
@@ -172,7 +209,9 @@ function CutDetail({
   leftHanded?: boolean;
   onToggleLeftHanded?: () => void;
   onOpenBasics?: () => void;
+  onOpenDish?: (dishId: string, ingredientId?: string) => void;
 }) {
+  const assignedDishes = dishesForCut(cut.id);
   return (
     <div className="view workspace">
       <button className="back-btn" onClick={onBack}>
@@ -216,6 +255,27 @@ function CutDetail({
             <p>{cut.gripCue}</p>
             <p className="eyebrow">Best for</p>
             <p>{cut.bestFor}</p>
+            {assignedDishes.length > 0 && onOpenDish && (
+              <div className="cut-dish-links">
+                <p className="eyebrow">Cook this cut in</p>
+                {assignedDishes.map(({ dish, ingredient }) => (
+                  <button
+                    key={dish.id}
+                    className="cut-dish-btn"
+                    onClick={() => onOpenDish(dish.id, ingredient.id)}
+                  >
+                    <span className="cut-dish-btn-copy">
+                      <span className="mono cut-dish-cuisine">
+                        <span className={`dot dot-${dish.cuisine}`} aria-hidden="true" /> {getCuisineMeta(dish.cuisine).name}
+                      </span>
+                      <strong>{dish.name}</strong>
+                      <span className="cut-dish-ing">{ingredient.name} · {ingredient.cutLabel}</span>
+                    </span>
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            )}
           </section>
           <RhythmPacer learnerMode={learnerMode} onOpenBasics={onOpenBasics} />
         </aside>

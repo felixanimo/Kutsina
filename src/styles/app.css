@@ -23,6 +23,7 @@
   --c-mexican: #3d7a3a;
   --c-thai: #c99a1e;
   --c-italian: #9c3b2b;
+  --c-chinese: #a62c2b;
 
   --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
   --font-ui: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -409,6 +410,7 @@ img {
 .dot-mexican { background: var(--c-mexican); }
 .dot-thai { background: var(--c-thai); }
 .dot-italian { background: var(--c-italian); }
+.dot-chinese { background: var(--c-chinese); }
 
 .philosophy {
   border-left: 3px solid var(--chili);
@@ -492,6 +494,7 @@ img {
 .badge-mexican { background: var(--c-mexican); }
 .badge-thai { background: var(--c-thai); }
 .badge-italian { background: var(--c-italian); }
+.badge-chinese { background: var(--c-chinese); }
 
 .dish-card-body {
   padding: 16px 18px 18px;
@@ -1366,6 +1369,56 @@ img {
 }
 .cut-card-best {
   font-size: 13px;
+  color: var(--muted);
+}
+.cut-card-dish {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sage);
+  font-weight: 600;
+}
+.cut-dish-links {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(28, 25, 23, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cut-dish-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: #fff;
+  border: 1px solid var(--line);
+  transition: border-color 0.2s, transform 0.18s var(--ease-out);
+}
+.cut-dish-btn:hover {
+  border-color: var(--chili);
+  transform: translateY(-1px);
+}
+.cut-dish-btn-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cut-dish-cuisine {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+}
+.cut-dish-ing {
+  font-size: 12px;
   color: var(--muted);
 }
 .mm-scale {

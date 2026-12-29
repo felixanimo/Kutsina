@@ -85,7 +85,7 @@ const STORY_TABS = [
 const PORTALS = [
   {
     mode: 'cook' as AppMode,
-    eyebrow: '14 Knife-First Dishes',
+    eyebrow: `${DISHES.length} Knife-First Dishes`,
     title: 'Cook by Dish',
     sub: 'Guided prep order & stovetop finish',
     icon: ChefHat,
@@ -101,7 +101,7 @@ const PORTALS = [
   },
   {
     mode: 'library' as AppMode,
-    eyebrow: '16 Cuts · Easy to Hard',
+    eyebrow: `${KNIFE_CUTS.length} Cuts · Easy to Hard`,
     title: 'Techniques',
     sub: 'Visual ladder, mm specs, and rhythm drills',
     icon: BookOpen,
@@ -244,7 +244,7 @@ export function HomeShowcase({
             <strong>KUTSINA</strong>
           </h1>
           <p className="home-hero-sub">
-            Start with safe grip and board control, then practice real knife skills by cooking <strong>14 dishes</strong> built around blade work — from first chop to stovetop finish.
+            Start with safe grip and board control, then practice real knife skills by cooking <strong>{DISHES.length} dishes</strong> built around blade work — from first chop to stovetop finish.
           </p>
 
           <div className="home-hero-ctas">
@@ -260,9 +260,9 @@ export function HomeShowcase({
           </div>
 
           <ul className="home-hero-metrics mono">
-            <li>14 Knife-First Dishes</li>
-            <li>16 Cuts (Easy → Hard)</li>
-            <li>6 Cuisines</li>
+            <li>{DISHES.length} Knife-First Dishes</li>
+            <li>{KNIFE_CUTS.length} Cuts (Easy → Hard)</li>
+            <li>{CUISINES.length} Cuisines</li>
             <li>Bubblehead Timers</li>
           </ul>
         </div>
@@ -278,7 +278,7 @@ export function HomeShowcase({
         <div className="home-container">
           <button className="home-spotlight-banner" onClick={() => onOpenDish(featuredDish.id)}>
             <div className="home-spotlight-copy">
-              <span className="home-banner-pill mono">All 14 Dishes · Intro → Prep → Cook</span>
+              <span className="home-banner-pill mono">All {DISHES.length} Dishes · Intro → Prep → Cook</span>
               <h2>{featuredDish.name}</h2>
               <p>
                 Every dish now walks you from safe grip &amp; scaled ingredients through guided knife cuts, flavor story, and stovetop finish synced to Bubblehead timers.

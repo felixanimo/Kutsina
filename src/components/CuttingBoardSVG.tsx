@@ -45,6 +45,7 @@ const HALF_PHOTO_KEYS = new Set<IngredientShapeKey>([
   'kiwi',
   'lemon',
   'bell-pepper',
+  'orange',
 ]);
 
 const SHAPES: Record<
@@ -75,6 +76,9 @@ const SHAPES: Record<
   'bell-pepper': { form: 'round', fill: '#D7402B', edge: '#93261A', flesh: '#F06A56', photoBox: { x: 112, y: 26, w: 176, h: 172 } },
   avocado: { form: 'round', fill: '#5A7A35', edge: '#33481C', flesh: '#C7DC82', photoBox: { x: 124, y: 24, w: 152, h: 176 } },
   kiwi: { form: 'round', fill: '#8B6B3E', edge: '#5C4523', flesh: '#98C44E', photoBox: { x: 120, y: 28, w: 160, h: 168 } },
+  cucumber: { form: 'long', fill: '#3E7A38', edge: '#214A1E', flesh: '#D8ECC4', photoBox: { x: 50, y: 66, w: 300, h: 92 } },
+  orange: { form: 'round', fill: '#F08C1E', edge: '#B65B0A', flesh: '#FFA834', photoBox: { x: 112, y: 24, w: 176, h: 176 } },
+  ginger: { form: 'long', fill: '#D4B07A', edge: '#967444', flesh: '#F4E4A8', photoBox: { x: 74, y: 52, w: 252, h: 120 } },
 };
 
 const BBOXES: Record<Form, BBox> = {
@@ -209,6 +213,36 @@ function cutGroups(pattern: CutPatternKey, b: BBox, s: number): [Line[], Line[],
       return [trimEnds(b), [vAt(b, b.cx)], [hAt(b, b.cy)]];
     case 'papaya-shred':
       return [[vAt(b, b.cx)], angled(b, Math.max(s, 7), 84), hLines(b, s * 3, b.x0 - 6, b.x1 + 6)];
+    case 'hangetsu':
+      return [[hAt(b, b.cy)], vLines(b, Math.max(s * 1.4, 16), b.x0 + 16, b.x1 - 16), vLines(b, Math.max(s * 1.2, 12), b.x0 + 14, b.x1 - 14)];
+    case 'ichogiri':
+      return [[hAt(b, b.cy), vAt(b, b.cx)], hLines(b, (b.y1 - b.y0) / 3, b.x0 + 12, b.x1 - 12), vLines(b, Math.max(s * 1.3, 14), b.x0 + 14, b.x1 - 14)];
+    case 'tanzaku':
+      return [trimEnds(b), hLines(b, 20, b.x0 + 14, b.x1 - 14), vLines(b, 26, b.x0 + 14, b.x1 - 14)];
+    case 'pai-smash':
+      return [trimEnds(b), [hAt(b, b.cy)], angled(b, 28, 52)];
+    case 'supreme':
+      return [[hAt(b, b.y0 + 16), hAt(b, b.y1 - 16)], [vAt(b, b.x0 + 16), vAt(b, b.x1 - 16)], radial(b.cx, b.cy, 155, 0, 315, 8)];
+    case 'lozenge':
+      return [trimEnds(b), hLines(b, 22, b.x0 + 10, b.x1 - 10), angled(b, 22, 48)];
+    case 'hasselback':
+      return [[hAt(b, b.y1 - 12)], vLines(b, 14, b.x0 + 12, b.x1 - 12), vLines(b, 10, b.x0 + 10, b.x1 - 10)];
+    case 'pont-neuf':
+      return [[hAt(b, b.y0 + 16), hAt(b, b.y1 - 16)], hLines(b, 24, b.x0 + 12, b.x1 - 12), vLines(b, 48, b.x0 + 12, b.x1 - 12)];
+    case 'katsuramuki':
+      return [trimEnds(b), [hAt(b, b.y0 + 18)], hLines(b, 14, b.x0 + 12, b.x1 - 12)];
+    case 'tourne':
+      return [
+        trimEnds(b),
+        [
+          { x1: b.x0 + 18, y1: b.y0 + 8, x2: b.x1 - 18, y2: b.y0 + 22 },
+          { x1: b.x0 + 18, y1: b.y1 - 8, x2: b.x1 - 18, y2: b.y1 - 22 },
+        ],
+        [
+          { x1: b.x0 + 26, y1: b.y0 + 2, x2: b.x1 - 26, y2: b.y0 + 12 },
+          { x1: b.x0 + 26, y1: b.y1 - 2, x2: b.x1 - 26, y2: b.y1 - 12 },
+        ],
+      ];
     default:
       return [trimEnds(b), vLines(b, s), []];
   }
@@ -635,6 +669,248 @@ function buildDynamicPieces(
       if (step === 1) return splitHalves(12, 3, false);
       if (step === 2) return buildVerticalSlices(x0, x1, 6, 6, false, 1.6);
       return buildHorizontalSlices(x0, x1, 7, 6.5, false);
+
+    case 'hangetsu': {
+      // Lengthwise split into flat-bottomed half-moons, then cross-sliced!
+      const { scraps, bx0, bx1 } = trimmedBody(0.09);
+      if (step === 1) return [...scraps, ...buildHorizontalSlices(bx0, bx1, 2, 11, false)];
+      const cols = step === 2 ? 6 : 8;
+      const w = (bx1 - bx0) / cols;
+      const mid = (cols - 1) / 2;
+      const moons: DynamicPiece[] = [];
+      for (let i = 0; i < cols; i++) {
+        const lx = bx0 + i * w;
+        const rx = lx + w;
+        moons.push({
+          id: `hm-top-${i}`,
+          points: rectPoly(lx, y0 - 6, rx, cy),
+          tx: (i - mid) * 5.8 * sp,
+          ty: -6 * sp,
+          rot: (i - mid) * 0.9 * sp,
+          px: (lx + rx) / 2,
+          py: cy - pb.h * 0.25,
+        });
+        moons.push({
+          id: `hm-bot-${i}`,
+          points: rectPoly(lx, cy, rx, y1 + 6),
+          tx: (i - mid) * 5.8 * sp,
+          ty: 6 * sp,
+          rot: -(i - mid) * 0.9 * sp,
+          px: (lx + rx) / 2,
+          py: cy + pb.h * 0.25,
+        });
+      }
+      return [...scraps, ...moons];
+    }
+
+    case 'ichogiri': {
+      // Quartered lengthwise into 4 quadrants, then cross-sliced into ginkgo quarter-rounds!
+      const { scraps, bx0, bx1 } = trimmedBody(0.09);
+      if (step === 1) return [...scraps, ...buildHorizontalSlices(bx0, bx1, 4, 5.5, false)];
+      return [...scraps, ...buildGrid(bx0, y0, bx1, y1, step === 2 ? 5 : 7, 3, 5.5, 6.2, false, 1.4)];
+    }
+
+    case 'tanzaku': {
+      // Rectangular flat wish-strips (2 rows x 6 crisp domino tiles)
+      const { scraps, bx0, bx1 } = trimmedBody(0.1);
+      if (step === 1) return [...scraps, ...buildHorizontalSlices(bx0, bx1, 2, 7.5, false)];
+      if (step === 2) return [...scraps, ...buildGrid(bx0, y0, bx1, y1, 4, 2, 7.5, 7, false, 0.6)];
+      return [...scraps, ...buildGrid(bx0, y0, bx1, y1, 6, 3, 6.5, 6.8, false, 0.9)];
+    }
+
+    case 'pai-smash': {
+      // Controlled flat-blade smash fracturing produce into craggy angled polygons!
+      const { scraps, bx0, bx1 } = trimmedBody(0.08);
+      if (step === 1) {
+        return [
+          ...scraps,
+          { id: 'crack-top', points: rectPoly(bx0, y0 - 6, bx1, cy), tx: -3 * sp, ty: -8 * sp, rot: -2.2 * sp, px: cx, py: cy },
+          { id: 'crack-bot', points: rectPoly(bx0, cy, bx1, y1 + 6), tx: 3 * sp, ty: 8 * sp, rot: 2.2 * sp, px: cx, py: cy },
+        ];
+      }
+      const cols = step === 2 ? 4 : 6;
+      const w = (bx1 - bx0) / cols;
+      const mid = (cols - 1) / 2;
+      const chunks: DynamicPiece[] = [];
+      for (let i = 0; i < cols; i++) {
+        const lx = bx0 + i * w;
+        const rx = lx + w;
+        const jag = (i % 2 === 0 ? 1 : -1) * 9;
+        const topPts = `${lx.toFixed(1)},${(y0 - 6).toFixed(1)} ${rx.toFixed(1)},${(y0 - 6).toFixed(1)} ${(rx + jag).toFixed(1)},${cy.toFixed(1)} ${(lx - jag).toFixed(1)},${cy.toFixed(1)}`;
+        const botPts = `${(lx - jag).toFixed(1)},${cy.toFixed(1)} ${(rx + jag).toFixed(1)},${cy.toFixed(1)} ${rx.toFixed(1)},${(y1 + 6).toFixed(1)} ${lx.toFixed(1)},${(y1 + 6).toFixed(1)}`;
+        chunks.push({
+          id: `smash-t-${i}`,
+          points: topPts,
+          tx: (i - mid) * 7.2 * sp,
+          ty: (-8 - (i % 2) * 3) * sp,
+          rot: (i % 2 === 0 ? -7 : 6) * sp,
+          px: (lx + rx) / 2,
+          py: cy - 16,
+        });
+        chunks.push({
+          id: `smash-b-${i}`,
+          points: botPts,
+          tx: (i - mid) * 7.2 * sp,
+          ty: (8 + ((i + 1) % 2) * 3) * sp,
+          rot: (i % 2 === 0 ? 6 : -8) * sp,
+          px: (lx + rx) / 2,
+          py: cy + 16,
+        });
+      }
+      return [...scraps, ...chunks];
+    }
+
+    case 'supreme': {
+      // Poles trimmed -> peeled citrus cross-section -> radial membrane-free crescents fanning cleanly!
+      if (step === 1) {
+        return [
+          { id: 'pole-t', points: rectPoly(x0 - 6, y0 - 6, x1 + 6, y0 + pb.h * 0.14), tx: 0, ty: -14 * sp, opacity: 0.36, isScrap: true },
+          { id: 'pole-b', points: rectPoly(x0 - 6, y1 - pb.h * 0.14, x1 + 6, y1 + 6), tx: 0, ty: 14 * sp, opacity: 0.36, isScrap: true },
+          { id: 'peeled-body', points: rectPoly(x0 - 6, y0 + pb.h * 0.14, x1 + 6, y1 - pb.h * 0.14), tx: 0, ty: 0, useHalf: hasHalf },
+        ];
+      }
+      return buildWedges(step === 2 ? 6 : 8, step === 2 ? 12 : 16, hasHalf);
+    }
+
+    case 'lozenge': {
+      // Parallel strips -> 45-degree diamond rhombus tiles!
+      if (step === 1) return buildHorizontalSlices(x0, x1, 4, 5.5, hasHalf);
+      const rows = 3;
+      const cols = step === 2 ? 4 : 5;
+      const rh = pb.h / rows;
+      const cw = pb.w / cols;
+      const skew = rh * 0.45;
+      const midR = (rows - 1) / 2;
+      const midC = (cols - 1) / 2;
+      const diamonds: DynamicPiece[] = [];
+      for (let r = 0; r < rows; r++) {
+        const ty0 = y0 + r * rh;
+        const ty1 = ty0 + rh;
+        for (let c = 0; c < cols; c++) {
+          const lx = x0 + c * cw;
+          const rx = lx + cw;
+          const pts = `${(lx + skew).toFixed(1)},${ty0.toFixed(1)} ${(rx + skew).toFixed(1)},${ty0.toFixed(1)} ${(rx - skew).toFixed(1)},${ty1.toFixed(1)} ${(lx - skew).toFixed(1)},${ty1.toFixed(1)}`;
+          diamonds.push({
+            id: `loz-${r}-${c}`,
+            points: pts,
+            tx: (c - midC) * 7.2 * sp + (r - midR) * 2.5 * sp,
+            ty: (r - midR) * 7.2 * sp,
+            useHalf: hasHalf,
+          });
+        }
+      }
+      return diamonds;
+    }
+
+    case 'hasselback': {
+      // Accordion slices hinged tightly at bottom edge (py = y1) while fanning dramatically open at top!
+      const slices = step === 1 ? 6 : step === 2 ? 9 : 11;
+      const w = pb.w / slices;
+      const mid = (slices - 1) / 2;
+      const fins: DynamicPiece[] = [];
+      for (let i = 0; i < slices; i++) {
+        const lx = x0 + i * w;
+        const rx = lx + w;
+        const fanDeg = (i - mid) * (step === 1 ? 1.8 : step === 2 ? 2.8 : 3.6) * sp;
+        fins.push({
+          id: `hb-${i}`,
+          points: rectPoly(lx, y0 - 8, rx, y1 + 8),
+          tx: (i - mid) * (step === 1 ? 1.6 : 2.8) * sp,
+          ty: -Math.abs(i - mid) * 0.4 * sp,
+          rot: fanDeg,
+          px: (lx + rx) / 2,
+          py: y1 - 8,
+        });
+      }
+      return fins;
+    }
+
+    case 'pont-neuf': {
+      // Square brick trimming off top/bottom rounded peels -> bold thick 20 mm batons!
+      const topTrim = y0 + pb.h * 0.14;
+      const botTrim = y1 - pb.h * 0.14;
+      const trimScraps: DynamicPiece[] = [
+        { id: 'pn-t', points: rectPoly(x0 - 8, y0 - 8, x1 + 8, topTrim), tx: 0, ty: -14 * sp, opacity: 0.36, isScrap: true },
+        { id: 'pn-b', points: rectPoly(x0 - 8, botTrim, x1 + 8, y1 + 8), tx: 0, ty: 14 * sp, opacity: 0.36, isScrap: true },
+      ];
+      const count = step === 1 ? 2 : step === 2 ? 3 : 4;
+      const bh = (botTrim - topTrim) / count;
+      const mid = (count - 1) / 2;
+      const batons: DynamicPiece[] = [];
+      for (let i = 0; i < count; i++) {
+        const by0 = topTrim + i * bh;
+        const by1 = by0 + bh;
+        batons.push({
+          id: `pn-${i}`,
+          points: rectPoly(x0 + 8, by0, x1 - 8, by1),
+          tx: ((i % 2 === 0 ? -1 : 1) * 3) * sp,
+          ty: (i - mid) * 7.5 * sp,
+        });
+      }
+      return [...trimScraps, ...batons];
+    }
+
+    case 'katsuramuki': {
+      // Continuous paper-thin rotary peel ribbons unrolling smoothly downward/across!
+      const { scraps, bx0, bx1 } = trimmedBody(0.1);
+      const bands = step === 1 ? 3 : step === 2 ? 5 : 7;
+      const bh = pb.h / bands;
+      const sheets: DynamicPiece[] = [];
+      for (let i = 0; i < bands; i++) {
+        const sy0 = y0 + i * bh;
+        const sy1 = sy0 + bh;
+        sheets.push({
+          id: `katsu-${i}`,
+          points: rectPoly(bx0, sy0, bx1, sy1),
+          tx: i * 4.2 * sp - (bands * 2) * sp,
+          ty: (i - (bands - 1) / 2) * 7.5 * sp,
+          rot: (i - (bands - 1) / 2) * 1.1 * sp,
+          px: cx,
+          py: (sy0 + sy1) / 2,
+          opacity: i === 0 ? 1 : 0.94,
+        });
+      }
+      return [...scraps, ...sheets];
+    }
+
+    case 'tourne': {
+      // Escoffier 7-sided sculpted barrel: curved outer trimmings peel away leaving a sleek faceted football!
+      const { scraps, bx0, bx1 } = trimmedBody(0.14);
+      const midTop = y0 + pb.h * 0.22;
+      const midBot = y1 - pb.h * 0.22;
+      const peelPush = step === 1 ? 7 : step === 2 ? 12 : 16;
+      const facets: DynamicPiece[] = [
+        {
+          id: 'tourne-shave-top',
+          points: `${bx0.toFixed(1)},${(y0 - 6).toFixed(1)} ${bx1.toFixed(1)},${(y0 - 6).toFixed(1)} ${bx1.toFixed(1)},${midTop.toFixed(1)} ${bx0.toFixed(1)},${midTop.toFixed(1)}`,
+          tx: 0,
+          ty: -peelPush * sp,
+          rot: -3 * sp,
+          px: cx,
+          py: midTop,
+          opacity: step === 1 ? 0.65 : 0.34,
+          isScrap: true,
+        },
+        {
+          id: 'tourne-shave-bot',
+          points: `${bx0.toFixed(1)},${midBot.toFixed(1)} ${bx1.toFixed(1)},${midBot.toFixed(1)} ${bx1.toFixed(1)},${(y1 + 6).toFixed(1)} ${bx0.toFixed(1)},${(y1 + 6).toFixed(1)}`,
+          tx: 0,
+          ty: peelPush * sp,
+          rot: 3 * sp,
+          px: cx,
+          py: midBot,
+          opacity: step === 1 ? 0.65 : 0.34,
+          isScrap: true,
+        },
+        {
+          id: 'tourne-barrel',
+          points: `${(bx0 + 12).toFixed(1)},${midTop.toFixed(1)} ${(bx1 - 12).toFixed(1)},${midTop.toFixed(1)} ${bx1.toFixed(1)},${cy.toFixed(1)} ${(bx1 - 12).toFixed(1)},${midBot.toFixed(1)} ${(bx0 + 12).toFixed(1)},${midBot.toFixed(1)} ${bx0.toFixed(1)},${cy.toFixed(1)}`,
+          tx: 0,
+          ty: 0,
+        },
+      ];
+      return [...scraps, ...facets];
+    }
 
     default:
       return splitHalves(12, 3, hasHalf);

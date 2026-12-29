@@ -4,7 +4,8 @@ export type CuisineId =
   | 'french'
   | 'mexican'
   | 'thai'
-  | 'italian';
+  | 'italian'
+  | 'chinese';
 
 export type ProduceCategory = 'vegetables' | 'fruits' | 'aromatics' | 'herbs';
 
@@ -41,7 +42,17 @@ export type CutPatternKey =
   | 'wedges'
   | 'cross-section-sando'
   | 'dice-concasse'
-  | 'papaya-shred';
+  | 'papaya-shred'
+  | 'hangetsu'
+  | 'ichogiri'
+  | 'tanzaku'
+  | 'pai-smash'
+  | 'supreme'
+  | 'lozenge'
+  | 'hasselback'
+  | 'pont-neuf'
+  | 'katsuramuki'
+  | 'tourne';
 
 export type IngredientShapeKey =
   | 'onion'
@@ -67,7 +78,10 @@ export type IngredientShapeKey =
   | 'eggplant'
   | 'bell-pepper'
   | 'avocado'
-  | 'kiwi';
+  | 'kiwi'
+  | 'cucumber'
+  | 'orange'
+  | 'ginger';
 
 export interface CutStep {
   label: string;

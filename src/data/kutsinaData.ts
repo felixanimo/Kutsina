@@ -5,6 +5,11 @@ import type {
   ProduceProfile,
   QuizQuestion,
 } from '../types';
+import {
+  EXPANDED_DISHES,
+  EXPANDED_KNIFE_CUTS,
+  EXPANDED_PRODUCE_PROFILES,
+} from './expandedCutsAndDishes';
 
 export const CUISINES: CuisineMeta[] = [
   {
@@ -48,6 +53,13 @@ export const CUISINES: CuisineMeta[] = [
     knifePhilosophy:
       'Respect the produce structure: melt-away micro-dice for slow ragù, bold slabs and gentle single-pass herb ribbons for raw dishes.',
     signatureBlade: '8" Chef’s / Mezzaluna',
+  },
+  {
+    id: 'chinese',
+    name: 'Chinese',
+    knifePhilosophy:
+      'Pèi Cài wok harmony: match every cut shape to heat speed — craggy cleaver smashes drink chili oil while flat diamonds sear in seconds.',
+    signatureBlade: 'Chinese Cleaver (Cài Dāo)',
   },
 ];
 
@@ -1173,7 +1185,7 @@ export const DISHES: Dish[] = [
         name: 'Roma Tomato',
         quantityNote: '4 firm, seeded concassé dice',
         stage: 'hearty',
-        cutId: 'dice-concasse',
+        cutId: 'small-dice-concasse',
         cutLabel: '5 mm Seeded Dice',
         patternKey: 'dice-concasse',
         shapeKey: 'tomato',
@@ -1967,6 +1979,7 @@ export const DISHES: Dish[] = [
       },
     ],
   },
+  ...EXPANDED_DISHES,
 ];
 
 export const KNIFE_CUTS: KnifeCut[] = [
@@ -2652,6 +2665,7 @@ export const KNIFE_CUTS: KnifeCut[] = [
       },
     ],
   },
+  ...EXPANDED_KNIFE_CUTS,
 ];
 
 export const PRODUCE_PROFILES: ProduceProfile[] = [
@@ -3171,6 +3185,7 @@ export const PRODUCE_PROFILES: ProduceProfile[] = [
       },
     ],
   },
+  ...EXPANDED_PRODUCE_PROFILES,
 ];
 
 export const QUIZ_QUESTIONS: QuizQuestion[] = [
