@@ -580,6 +580,43 @@ img {
 .board-produce-photo {
   transition: opacity 0.25s var(--ease-out);
 }
+.board-piece {
+  animation: piece-pop 0.42s var(--ease-out) both;
+}
+.board-piece.is-scrap {
+  filter: saturate(0.75);
+}
+@keyframes piece-pop {
+  from {
+    opacity: 0;
+  }
+}
+.spread-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--linen);
+  border: 1px solid var(--line);
+}
+.spread-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--walnut-2);
+  white-space: nowrap;
+}
+.spread-bar input[type='range'] {
+  flex: 1;
+  accent-color: var(--chili);
+  cursor: pointer;
+}
+.spread-val {
+  min-width: 36px;
+  text-align: right;
+  color: var(--muted);
+}
 .cut-kerf {
   animation: knife-in 0.35s var(--ease-out) both;
 }

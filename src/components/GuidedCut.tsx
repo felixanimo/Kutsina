@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Eye, EyeOff, Grid3x3, Hand, Image as ImageIcon, Layers, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Grid3x3, Hand, Image as ImageIcon, Layers, Maximize2, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import type { CutPatternKey, CutStep, IngredientShapeKey, LearnerMode } from '../types';
 import { CuttingBoardSVG, parseMm, sizeAnalogy } from './CuttingBoardSVG';
 
@@ -43,6 +43,7 @@ export function GuidedCut({
   const [showGuides, setShowGuides] = useState(true);
   const [showGrid, setShowGrid] = useState(learnerMode === 'student');
   const [viewStyle, setViewStyle] = useState<'photo' | 'blueprint'>('photo');
+  const [spread, setSpread] = useState(1);
   const [speaking, setSpeaking] = useState(false);
   const last = steps.length - 1;
   const approxMm = parseMm(targetMm);
@@ -132,11 +133,30 @@ export function GuidedCut({
           showGrid={showGrid}
           leftHanded={leftHanded}
           viewStyle={viewStyle}
+          spread={spread}
         />
         <div className="board-progress" aria-hidden="true">
           <span style={{ transform: `scaleX(${(step + 1) / steps.length})` }} />
         </div>
       </div>
+
+      {viewStyle === 'photo' && step >= 1 && (
+        <label className="spread-bar">
+          <span className="spread-label mono">
+            <Maximize2 size={13} aria-hidden="true" /> Separate pieces
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={1.4}
+            step={0.05}
+            value={spread}
+            onChange={(e) => setSpread(parseFloat(e.target.value))}
+            aria-label="Adjust cut piece separation"
+          />
+          <span className="spread-val mono">{Math.round(spread * 100)}%</span>
+        </label>
+      )}
 
       <div className="guided-controls">
         <div className="control-group">

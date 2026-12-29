@@ -2,7 +2,7 @@ import { useId, type SVGProps } from 'react';
 import type { CutPatternKey, IngredientShapeKey } from '../types';
 
 /* ------------------------------------------------------------------ */
-/*  Geometry & Real-Life Produce Metadata                              */
+/*  Geometry, Real-Life Produce & Dynamic Piece-Splitting Physics      */
 /* ------------------------------------------------------------------ */
 
 type Form = 'round' | 'small' | 'long' | 'thin' | 'leafy';
@@ -10,12 +10,46 @@ type Line = { x1: number; y1: number; x2: number; y2: number };
 type BBox = { x0: number; y0: number; x1: number; y1: number; cx: number; cy: number };
 type PhotoBox = { x: number; y: number; w: number; h: number };
 
+interface DynamicPiece {
+  id: string;
+  /** SVG polygon points in board space (0..400, 0..264) */
+  points: string;
+  /** Physical separation offset */
+  tx: number;
+  ty: number;
+  /** Subtle rotation in degrees around (px, py) */
+  rot?: number;
+  px?: number;
+  py?: number;
+  /** Dimmed opacity for trimmed waste ends */
+  opacity?: number;
+  /** Render the inner cross-section photo (*-half.png) when available */
+  useHalf?: boolean;
+  /** Optional override image placement (e.g. twin open cross-section halves) */
+  imgBox?: PhotoBox;
+  /** Horizontal flip for symmetric twin halves */
+  flipX?: boolean;
+  /** Whether this piece is a discarded trim scrap */
+  isScrap?: boolean;
+}
+
 const PX_PER_MM = 4;
 const BOARD = '#E8D5B7';
 
+const HALF_PHOTO_KEYS = new Set<IngredientShapeKey>([
+  'onion',
+  'tomato',
+  'mango',
+  'avocado',
+  'strawberry',
+  'kiwi',
+  'lemon',
+  'bell-pepper',
+]);
+
 const SHAPES: Record<
   IngredientShapeKey,
-  { form: Form; fill: string; edge: string; flesh: string; photoBox?: PhotoBox }
+  { form: Form; fill: string; edge: string; flesh: string; photoBox: PhotoBox }
 > = {
   onion: { form: 'round', fill: '#E9D3B8', edge: '#A0703F', flesh: '#F5E4EC', photoBox: { x: 112, y: 22, w: 176, h: 178 } },
   carrot: { form: 'long', fill: '#E8823A', edge: '#B5561C', flesh: '#F6A358', photoBox: { x: 52, y: 66, w: 296, h: 92 } },
@@ -51,7 +85,10 @@ const BBOXES: Record<Form, BBox> = {
   leafy: { x0: 74, y0: 54, x1: 326, y1: 170, cx: 200, cy: 112 },
 };
 
-export function produceImageSrc(shapeKey: IngredientShapeKey): string {
+export function produceImageSrc(shapeKey: IngredientShapeKey, half = false): string {
+  if (half && HALF_PHOTO_KEYS.has(shapeKey)) {
+    return `/produce/${shapeKey}-half.png`;
+  }
   return `/produce/${shapeKey}.png`;
 }
 
@@ -80,6 +117,9 @@ const range = (from: number, to: number, step: number) => {
   for (let v = from; v < to - 0.5; v += step) out.push(v);
   return out;
 };
+
+const rectPoly = (x0: number, y0: number, x1: number, y1: number) =>
+  `${x0.toFixed(1)},${y0.toFixed(1)} ${x1.toFixed(1)},${y0.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)} ${x0.toFixed(1)},${y1.toFixed(1)}`;
 
 const vLines = (b: BBox, s: number, xa = b.x0, xb = b.x1): Line[] =>
   range(xa + s, xb, s).map((x) => ({ x1: x, y1: b.y0 - 6, x2: x, y2: b.y1 + 6 }));
@@ -116,7 +156,11 @@ const vAt = (b: BBox, x: number): Line => ({ x1: x, y1: b.y0 - 6, x2: x, y2: b.y
 const hAt = (b: BBox, y: number): Line => ({ x1: b.x0 - 6, y1: y, x2: b.x1 + 6, y2: y });
 const trimEnds = (b: BBox): Line[] => [vAt(b, b.x0 + 18), vAt(b, b.x1 - 18)];
 
-/** Returns [trim, primary, secondary] cut groups for a pattern. */
+function shift(l: Line, dx: number): Line {
+  return { x1: l.x1 + dx, y1: l.y1, x2: l.x2 + dx, y2: l.y2 };
+}
+
+/** Returns [step0, step1, step2] guide line groups for a pattern. */
 function cutGroups(pattern: CutPatternKey, b: BBox, s: number): [Line[], Line[], Line[]] {
   switch (pattern) {
     case 'julienne':
@@ -170,8 +214,431 @@ function cutGroups(pattern: CutPatternKey, b: BBox, s: number): [Line[], Line[],
   }
 }
 
-function shift(l: Line, dx: number): Line {
-  return { x1: l.x1 + dx, y1: l.y1, x2: l.x2 + dx, y2: l.y2 };
+/* ------------------------------------------------------------------ */
+/*  Dynamic Piece Builder — physically separates produce at each step  */
+/* ------------------------------------------------------------------ */
+
+function buildDynamicPieces(
+  shapeKey: IngredientShapeKey,
+  pattern: CutPatternKey,
+  step: number,
+  pb: PhotoBox,
+  spread: number,
+  compact: boolean,
+): DynamicPiece[] {
+  const x0 = pb.x;
+  const y0 = pb.y;
+  const x1 = pb.x + pb.w;
+  const y1 = pb.y + pb.h;
+  const cx = x0 + pb.w / 2;
+  const cy = y0 + pb.h / 2;
+  const hasHalf = HALF_PHOTO_KEYS.has(shapeKey);
+  const sp = compact ? spread * 0.72 : spread;
+
+  // Step 0: Whole uncut produce intact on the cutting board
+  if (step <= 0) {
+    return [{ id: 'whole', points: rectPoly(x0 - 10, y0 - 10, x1 + 10, y1 + 10), tx: 0, ty: 0 }];
+  }
+
+  // Helper: twin cut-open halves side-by-side showing real cross-section photo (e.g. halved onion!)
+  const twinOpenHalves = (gapPx: number, tiltDeg: number): DynamicPiece[] => {
+    const hw = pb.w * 0.78;
+    const hh = pb.h * 0.84;
+    const hy = cy - hh / 2;
+    const leftBox: PhotoBox = { x: cx - hw - 4, y: hy, w: hw, h: hh };
+    const rightBox: PhotoBox = { x: cx + 4, y: hy, w: hw, h: hh };
+    return [
+      {
+        id: 'open-half-l',
+        points: rectPoly(leftBox.x - 6, leftBox.y - 6, leftBox.x + leftBox.w + 6, leftBox.y + leftBox.h + 6),
+        tx: -gapPx * sp,
+        ty: 0,
+        rot: -tiltDeg * sp,
+        px: leftBox.x + leftBox.w / 2,
+        py: cy,
+        useHalf: true,
+        imgBox: leftBox,
+      },
+      {
+        id: 'open-half-r',
+        points: rectPoly(rightBox.x - 6, rightBox.y - 6, rightBox.x + rightBox.w + 6, rightBox.y + rightBox.h + 6),
+        tx: gapPx * sp,
+        ty: 0,
+        rot: tiltDeg * sp,
+        px: rightBox.x + rightBox.w / 2,
+        py: cy,
+        useHalf: true,
+        imgBox: rightBox,
+        flipX: true,
+      },
+    ];
+  };
+
+  // Helper: split one box vertically into left & right clipped halves
+  const splitHalves = (gapPx: number, tiltDeg: number, useHalfPhoto: boolean, trimTop = false): DynamicPiece[] => {
+    const topY = trimTop ? y0 + pb.h * 0.14 : y0 - 8;
+    const out: DynamicPiece[] = [];
+    if (trimTop) {
+      out.push({
+        id: 'scrap-top',
+        points: rectPoly(x0 - 8, y0 - 8, x1 + 8, topY),
+        tx: -8 * sp,
+        ty: -14 * sp,
+        rot: -10 * sp,
+        px: cx,
+        py: y0 + 10,
+        opacity: 0.42,
+        isScrap: true,
+      });
+    }
+    out.push(
+      {
+        id: 'half-l',
+        points: rectPoly(x0 - 8, topY, cx, y1 + 8),
+        tx: -gapPx * sp,
+        ty: 0,
+        rot: -tiltDeg * sp,
+        px: cx - pb.w * 0.25,
+        py: cy,
+        useHalf: useHalfPhoto,
+      },
+      {
+        id: 'half-r',
+        points: rectPoly(cx, topY, x1 + 8, y1 + 8),
+        tx: gapPx * sp,
+        ty: 0,
+        rot: tiltDeg * sp,
+        px: cx + pb.w * 0.25,
+        py: cy,
+        useHalf: useHalfPhoto,
+      },
+    );
+    return out;
+  };
+
+  // Helper: trimmed ends detached + central body
+  const trimmedBody = (endFrac = 0.11): { scraps: DynamicPiece[]; bx0: number; bx1: number } => {
+    const bx0 = x0 + pb.w * endFrac;
+    const bx1 = x1 - pb.w * endFrac;
+    const scraps: DynamicPiece[] = [
+      {
+        id: 'scrap-l',
+        points: rectPoly(x0 - 8, y0 - 8, bx0, y1 + 8),
+        tx: -16 * sp,
+        ty: -3 * sp,
+        rot: -9 * sp,
+        px: x0 + 10,
+        py: cy,
+        opacity: 0.36,
+        isScrap: true,
+      },
+      {
+        id: 'scrap-r',
+        points: rectPoly(bx1, y0 - 8, x1 + 8, y1 + 8),
+        tx: 16 * sp,
+        ty: 3 * sp,
+        rot: 9 * sp,
+        px: x1 - 10,
+        py: cy,
+        opacity: 0.36,
+        isScrap: true,
+      },
+    ];
+    return { scraps, bx0, bx1 };
+  };
+
+  // Helper: 2D separated tile grid (for brunoise, dice-concasse, cheek-cube, mince-crush)
+  const buildGrid = (
+    gx0: number,
+    gy0: number,
+    gx1: number,
+    gy1: number,
+    cols: number,
+    rows: number,
+    gapX: number,
+    gapY: number,
+    useHalfPhoto: boolean,
+    jitter = 0,
+  ): DynamicPiece[] => {
+    const out: DynamicPiece[] = [];
+    const cw = (gx1 - gx0) / cols;
+    const ch = (gy1 - gy0) / rows;
+    const midC = (cols - 1) / 2;
+    const midR = (rows - 1) / 2;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const px0 = gx0 + c * cw;
+        const py0 = gy0 + r * ch;
+        const px1 = px0 + cw;
+        const py1 = py0 + ch;
+        const seed = ((r * 7 + c * 13) % 5) - 2;
+        out.push({
+          id: `tile-${r}-${c}`,
+          points: rectPoly(px0, py0, px1, py1),
+          tx: (c - midC) * gapX * sp + seed * jitter * 0.4 * sp,
+          ty: (r - midR) * gapY * sp + (((c * 3 + r) % 3) - 1) * jitter * 0.4 * sp,
+          rot: seed * jitter * sp,
+          px: (px0 + px1) / 2,
+          py: (py0 + py1) / 2,
+          useHalf: useHalfPhoto,
+        });
+      }
+    }
+    return out;
+  };
+
+  // Helper: vertical slices spreading horizontally
+  const buildVerticalSlices = (
+    sx0: number,
+    sx1: number,
+    count: number,
+    gap: number,
+    useHalfPhoto: boolean,
+    tilt = 0,
+  ): DynamicPiece[] => {
+    const out: DynamicPiece[] = [];
+    const w = (sx1 - sx0) / count;
+    const mid = (count - 1) / 2;
+    for (let i = 0; i < count; i++) {
+      const lx = sx0 + i * w;
+      const rx = lx + w;
+      out.push({
+        id: `vslice-${i}`,
+        points: rectPoly(lx, y0 - 8, rx, y1 + 8),
+        tx: (i - mid) * gap * sp,
+        ty: (i % 2 === 0 ? -1 : 1) * tilt * 0.5 * sp,
+        rot: (i - mid) * tilt * 0.4 * sp,
+        px: (lx + rx) / 2,
+        py: cy,
+        useHalf: useHalfPhoto,
+      });
+    }
+    return out;
+  };
+
+  // Helper: horizontal planks/matchsticks spreading vertically
+  const buildHorizontalSlices = (
+    sx0: number,
+    sx1: number,
+    count: number,
+    gap: number,
+    useHalfPhoto: boolean,
+  ): DynamicPiece[] => {
+    const out: DynamicPiece[] = [];
+    const h = pb.h / count;
+    const mid = (count - 1) / 2;
+    for (let i = 0; i < count; i++) {
+      const ty0 = y0 + i * h;
+      const ty1 = ty0 + h;
+      out.push({
+        id: `hslice-${i}`,
+        points: rectPoly(sx0, ty0, sx1, ty1),
+        tx: ((i % 2 === 0 ? -1 : 1) * 3) * sp,
+        ty: (i - mid) * gap * sp,
+        useHalf: useHalfPhoto,
+      });
+    }
+    return out;
+  };
+
+  // Helper: slanted diagonal parallelogram slices (for bias)
+  const buildBiasSlices = (sx0: number, sx1: number, count: number, gap: number): DynamicPiece[] => {
+    const out: DynamicPiece[] = [];
+    const w = (sx1 - sx0) / count;
+    const skew = pb.h * 0.36;
+    const mid = (count - 1) / 2;
+    for (let i = 0; i < count; i++) {
+      const lx = sx0 + i * w;
+      const rx = lx + w;
+      const pts = `${(lx + skew).toFixed(1)},${(y0 - 8).toFixed(1)} ${(rx + skew).toFixed(1)},${(y0 - 8).toFixed(1)} ${(rx - skew).toFixed(1)},${(y1 + 8).toFixed(1)} ${(lx - skew).toFixed(1)},${(y1 + 8).toFixed(1)}`;
+      out.push({
+        id: `bias-${i}`,
+        points: pts,
+        tx: (i - mid) * gap * sp,
+        ty: (i - mid) * (gap * 0.14) * sp,
+        rot: ((i % 2 === 0 ? 1 : -1) * 1.6) * sp,
+        px: (lx + rx) / 2,
+        py: cy,
+      });
+    }
+    return out;
+  };
+
+  // Helper: alternating oblique trapezoidal chunks (authentic Japanese Rangiri!)
+  const buildRangiriChunks = (sx0: number, sx1: number, count: number, gap: number): DynamicPiece[] => {
+    const out: DynamicPiece[] = [];
+    const w = (sx1 - sx0) / count;
+    const slant = pb.h * 0.24;
+    const mid = (count - 1) / 2;
+    for (let i = 0; i < count; i++) {
+      const lx = sx0 + i * w;
+      const rx = lx + w;
+      const lTop = i % 2 === 0 ? lx - slant : lx + slant;
+      const lBot = i % 2 === 0 ? lx + slant : lx - slant;
+      const rTop = (i + 1) % 2 === 0 ? rx - slant : rx + slant;
+      const rBot = (i + 1) % 2 === 0 ? rx + slant : rx - slant;
+      const pts = `${lTop.toFixed(1)},${(y0 - 8).toFixed(1)} ${rTop.toFixed(1)},${(y0 - 8).toFixed(1)} ${rBot.toFixed(1)},${(y1 + 8).toFixed(1)} ${lBot.toFixed(1)},${(y1 + 8).toFixed(1)}`;
+      out.push({
+        id: `rangiri-${i}`,
+        points: pts,
+        tx: (i - mid) * gap * sp,
+        ty: (i % 2 === 0 ? -5.5 : 5.5) * sp,
+        rot: (i % 2 === 0 ? -5 : 5) * sp,
+        px: (lx + rx) / 2,
+        py: cy,
+      });
+    }
+    return out;
+  };
+
+  // Helper: radial wedge sectors fanning out from center (wedges)
+  const buildWedges = (count: number, radiusPush: number, useHalfPhoto: boolean): DynamicPiece[] => {
+    const out: DynamicPiece[] = [];
+    const R = Math.max(pb.w, pb.h) * 0.85;
+    for (let i = 0; i < count; i++) {
+      const a0 = (-90 + (i * 360) / count) * (Math.PI / 180);
+      const a1 = (-90 + ((i + 1) * 360) / count) * (Math.PI / 180);
+      const aMid = (a0 + a1) / 2;
+      const p1x = cx + Math.cos(a0) * R;
+      const p1y = cy + Math.sin(a0) * R;
+      const p2x = cx + Math.cos(a1) * R;
+      const p2y = cy + Math.sin(a1) * R;
+      // Add midpoint arc vertex so polygon covers corners generously
+      const pmx = cx + Math.cos(aMid) * (R * 1.35);
+      const pmy = cy + Math.sin(aMid) * (R * 1.35);
+      const pts = `${cx.toFixed(1)},${cy.toFixed(1)} ${p1x.toFixed(1)},${p1y.toFixed(1)} ${pmx.toFixed(1)},${pmy.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)}`;
+      out.push({
+        id: `wedge-${i}`,
+        points: pts,
+        tx: Math.cos(aMid) * radiusPush * sp,
+        ty: Math.sin(aMid) * radiusPush * sp,
+        useHalf: useHalfPhoto,
+      });
+    }
+    return out;
+  };
+
+  // Helper: pole-to-pole radial petals pinned at root end (y1) & fanning wide at top!
+  const buildPoleToPoleFan = (count: number, fanAngleDeg: number, useHalfPhoto: boolean): DynamicPiece[] => {
+    const out: DynamicPiece[] = [];
+    const rootX = cx;
+    const rootY = y1 - 6;
+    const R = Math.max(pb.w, pb.h) * 1.4;
+    const startDeg = 195;
+    const endDeg = 345;
+    const stepDeg = (endDeg - startDeg) / count;
+    const mid = (count - 1) / 2;
+    for (let i = 0; i < count; i++) {
+      const a0 = (startDeg + i * stepDeg) * (Math.PI / 180);
+      const a1 = (startDeg + (i + 1) * stepDeg) * (Math.PI / 180);
+      const aMid = (a0 + a1) / 2;
+      const p1x = rootX + Math.cos(a0) * R;
+      const p1y = rootY + Math.sin(a0) * R;
+      const p2x = rootX + Math.cos(a1) * R;
+      const p2y = rootY + Math.sin(a1) * R;
+      const pmx = rootX + Math.cos(aMid) * (R * 1.2);
+      const pmy = rootY + Math.sin(aMid) * (R * 1.2);
+      const pts = `${rootX.toFixed(1)},${(rootY + 14).toFixed(1)} ${p1x.toFixed(1)},${p1y.toFixed(1)} ${pmx.toFixed(1)},${pmy.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)}`;
+      out.push({
+        id: `petal-${i}`,
+        points: pts,
+        tx: (i - mid) * 3.4 * sp,
+        ty: -Math.abs(i - mid) * 0.6 * sp,
+        rot: (i - mid) * fanAngleDeg * sp,
+        px: rootX,
+        py: rootY,
+        useHalf: useHalfPhoto,
+      });
+    }
+    return out;
+  };
+
+  // Dispatch by cut pattern & step (1 = halved/trimmed, 2 = primary cuts, 3 = target finish)
+  switch (pattern) {
+    case 'wedges':
+      if (step === 1) return hasHalf ? twinOpenHalves(12, 3.5) : splitHalves(13, 3.5, false, true);
+      if (step === 2) return buildWedges(4, 12, hasHalf);
+      return buildWedges(6, 15, hasHalf);
+
+    case 'pole-to-pole':
+      if (step === 1) return hasHalf ? twinOpenHalves(12, 3) : splitHalves(12, 3, false, true);
+      if (step === 2) return buildPoleToPoleFan(5, 3.6, hasHalf);
+      return buildPoleToPoleFan(7, 4.4, hasHalf);
+
+    case 'cross-section-sando':
+      if (step === 1) return hasHalf ? twinOpenHalves(12, 2.5) : splitHalves(12, 2.5, false);
+      if (step === 2) return hasHalf ? twinOpenHalves(18, 4.5) : splitHalves(18, 4.5, false);
+      return hasHalf ? twinOpenHalves(22, 5) : splitHalves(22, 5, false);
+
+    case 'cheek-cube':
+      if (step === 1) return hasHalf ? twinOpenHalves(14, 3.5) : splitHalves(14, 3.5, false);
+      if (step === 2) return buildVerticalSlices(x0, x1, 5, 6.5, hasHalf, 1.2);
+      return buildGrid(x0, y0, x1, y1, 4, 4, 6.5, 6.5, hasHalf, 1.4);
+
+    case 'brunoise':
+    case 'dice-concasse': {
+      if (hasHalf) {
+        if (step === 1) return twinOpenHalves(12, 3);
+        if (step === 2) return buildHorizontalSlices(x0, x1, 4, 6.5, true);
+        return buildGrid(x0, y0, x1, y1, 5, 4, 6, 5.5, true, 1.5);
+      }
+      const { scraps, bx0, bx1 } = trimmedBody(0.11);
+      if (step === 1) return [...scraps, ...buildHorizontalSlices(bx0, bx1, 3, 5, false)];
+      if (step === 2) return [...scraps, ...buildHorizontalSlices(bx0, bx1, 4, 6.5, false)];
+      return [...scraps, ...buildGrid(bx0, y0, bx1, y1, 6, 3, 5.5, 6, false, 1.6)];
+    }
+
+    case 'mince-crush':
+      if (step === 1) return hasHalf ? twinOpenHalves(10, 3) : splitHalves(11, 4, false);
+      if (step === 2) return buildGrid(x0, y0, x1, y1, 4, 3, 5.5, 5.5, hasHalf, 2.2);
+      return buildGrid(x0, y0, x1, y1, 6, 4, 6, 6, hasHalf, 3.6);
+
+    case 'julienne': {
+      const { scraps, bx0, bx1 } = trimmedBody(0.11);
+      if (step === 1) return [...scraps, ...buildHorizontalSlices(bx0, bx1, 3, 5.5, hasHalf)];
+      if (step === 2) return [...scraps, ...buildHorizontalSlices(bx0, bx1, 5, 6.5, hasHalf)];
+      return [...scraps, ...buildHorizontalSlices(bx0, bx1, 7, 7, hasHalf)];
+    }
+
+    case 'paysanne-rounds': {
+      const { scraps, bx0, bx1 } = trimmedBody(0.11);
+      if (step === 1) return [...scraps, ...buildVerticalSlices(bx0, bx1, 5, 5.5, hasHalf, 1.2)];
+      if (step === 2) return [...scraps, ...buildVerticalSlices(bx0, bx1, 7, 6.2, hasHalf, 1.6)];
+      return [...scraps, ...buildVerticalSlices(bx0, bx1, 9, 6.4, hasHalf, 2)];
+    }
+
+    case 'bias': {
+      const { scraps, bx0, bx1 } = trimmedBody(0.1);
+      if (step === 1) return [...scraps, ...buildBiasSlices(bx0, bx1, 4, 6.5)];
+      if (step === 2) return [...scraps, ...buildBiasSlices(bx0, bx1, 6, 7.2)];
+      return [...scraps, ...buildBiasSlices(bx0, bx1, 7, 7.8)];
+    }
+
+    case 'rangiri': {
+      const { scraps, bx0, bx1 } = trimmedBody(0.1);
+      if (step === 1) return [...scraps, ...buildRangiriChunks(bx0, bx1, 4, 7.5)];
+      if (step === 2) return [...scraps, ...buildRangiriChunks(bx0, bx1, 5, 8.5)];
+      return [...scraps, ...buildRangiriChunks(bx0, bx1, 6, 9.2)];
+    }
+
+    case 'chiffonade':
+      if (step === 1) return buildHorizontalSlices(x0, x1, 2, 5, false);
+      if (step === 2) return buildVerticalSlices(x0, x1, 6, 5.5, false, 1.5);
+      return buildVerticalSlices(x0, x1, 9, 6, false, 2.2);
+
+    case 'sengiri':
+      if (step === 1) return splitHalves(12, 3, false);
+      if (step === 2) return buildVerticalSlices(x0, x1, 6, 5.5, false, 1.4);
+      return buildVerticalSlices(x0, x1, 10, 5.4, false, 1.8);
+
+    case 'papaya-shred':
+      if (step === 1) return splitHalves(12, 3, false);
+      if (step === 2) return buildVerticalSlices(x0, x1, 6, 6, false, 1.6);
+      return buildHorizontalSlices(x0, x1, 7, 6.5, false);
+
+    default:
+      return splitHalves(12, 3, hasHalf);
+  }
 }
 
 export const shapeFill = (k: IngredientShapeKey) => (SHAPES[k] ?? SHAPES.onion).fill;
@@ -188,7 +655,7 @@ export function parseMm(targetMm: string): number {
 interface CuttingBoardProps {
   shapeKey: IngredientShapeKey;
   patternKey: CutPatternKey;
-  /** 0 = trim, 1 = primary, 2 = secondary, 3 = finished */
+  /** 0 = whole/trim, 1 = halved/primary, 2 = cross/sliced, 3 = finished */
   step: number;
   targetMm: string;
   bladeAngleDeg?: number;
@@ -198,6 +665,8 @@ interface CuttingBoardProps {
   label?: string;
   leftHanded?: boolean;
   viewStyle?: 'photo' | 'blueprint';
+  /** Dynamic piece separation multiplier (0 = tight together, 1 = cleanly separated) */
+  spread?: number;
 }
 
 export function CuttingBoardSVG({
@@ -212,6 +681,7 @@ export function CuttingBoardSVG({
   label,
   leftHanded = false,
   viewStyle = 'photo',
+  spread = 1,
 }: CuttingBoardProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const shape = SHAPES[shapeKey] ?? SHAPES.onion;
@@ -224,12 +694,8 @@ export function CuttingBoardSVG({
   const finished = step >= 3;
   const isPhoto = viewStyle === 'photo';
 
-  const photoBox: PhotoBox = shape.photoBox ?? {
-    x: b.x0 - 8,
-    y: b.y0 - 8,
-    w: b.x1 - b.x0 + 16,
-    h: b.y1 - b.y0 + 16,
-  };
+  const photoBox = shape.photoBox;
+  const pieces = isPhoto ? buildDynamicPieces(shapeKey, patternKey, step, photoBox, spread, compact) : [];
 
   const lead = current[Math.floor(current.length / 2)];
   const leadAngle = lead ? (Math.atan2(lead.y2 - lead.y1, lead.x2 - lead.x1) * 180) / Math.PI : 90;
@@ -246,6 +712,21 @@ export function CuttingBoardSVG({
   const showRootAnchor =
     !compact && (shapeKey === 'onion' || shapeKey === 'shallot') && (patternKey === 'pole-to-pole' || patternKey === 'wedges');
 
+  const stageWord =
+    step === 0
+      ? 'Whole · Trim'
+      : step === 1
+        ? HALF_PHOTO_KEYS.has(shapeKey) &&
+          (patternKey === 'wedges' ||
+            patternKey === 'pole-to-pole' ||
+            patternKey === 'cross-section-sando' ||
+            patternKey === 'cheek-cube')
+          ? 'Halved · Cross-section'
+          : 'Step 2 / 4'
+        : step === 2
+          ? 'Slicing · Step 3 / 4'
+          : `${mm} mm · ${sizeAnalogy(mm)}`;
+
   return (
     <svg
       className={`board-svg${compact ? ' is-compact' : ''}${isPhoto ? ' is-photo' : ' is-blueprint'}`}
@@ -258,8 +739,13 @@ export function CuttingBoardSVG({
           <ShapeOutline form={shape.form} />
         </clipPath>
         <clipPath id={photoClipId}>
-          <rect x={photoBox.x - 4} y={photoBox.y - 4} width={photoBox.w + 8} height={photoBox.h + 8} rx="8" />
+          <rect x={photoBox.x - 16} y={photoBox.y - 16} width={photoBox.w + 32} height={photoBox.h + 32} rx="8" />
         </clipPath>
+        {pieces.map((p) => (
+          <clipPath key={`cp-${p.id}`} id={`pc-${uid}-${p.id}`}>
+            <polygon points={p.points} />
+          </clipPath>
+        ))}
         <linearGradient id={woodGradId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#EFE0C6" />
           <stop offset="50%" stopColor="#E7D3B3" />
@@ -271,8 +757,8 @@ export function CuttingBoardSVG({
           <stop offset="75%" stopColor="#B8C2C9" />
           <stop offset="100%" stopColor="#8C979F" />
         </linearGradient>
-        <filter id={shadowId} x="-15%" y="-15%" width="130%" height="135%">
-          <feDropShadow dx="0" dy="5" stdDeviation="4.5" floodColor="#4E351B" floodOpacity="0.28" />
+        <filter id={shadowId} x="-18%" y="-18%" width="136%" height="140%">
+          <feDropShadow dx="0" dy="4.5" stdDeviation="3.5" floodColor="#4E351B" floodOpacity="0.28" />
         </filter>
         <pattern id={gridId} width={PX_PER_MM * 10} height={PX_PER_MM * 10} patternUnits="userSpaceOnUse">
           <path d="M40 0H0V40" fill="none" stroke="#7A5A36" strokeOpacity="0.32" strokeWidth="0.8" />
@@ -281,7 +767,6 @@ export function CuttingBoardSVG({
           ))}
         </pattern>
         <pattern id={grainId} width="400" height="44" patternUnits="userSpaceOnUse">
-          {/* End-grain butcher block horizontal stave seams + organic maple grain */}
           <line x1="0" y1="0.5" x2="400" y2="0.5" stroke="#BA9B72" strokeOpacity="0.26" strokeWidth="1" />
           <path d="M0 11 C85 6 155 16 245 10 S350 15 400 9" fill="none" stroke="#BE9F76" strokeOpacity="0.34" strokeWidth="1.1" />
           <path d="M0 28 C110 33 190 22 290 29 S365 24 400 28" fill="none" stroke="#C9AE87" strokeOpacity="0.28" strokeWidth="0.9" />
@@ -291,7 +776,6 @@ export function CuttingBoardSVG({
       {/* Maple Butcher Block Board */}
       <rect x="4" y="4" width="392" height="256" rx="18" fill={`url(#${woodGradId})`} />
       <rect x="4" y="4" width="392" height="256" rx="18" fill={`url(#${grainId})`} />
-      {/* Subtle carved juice groove */}
       {!compact && (
         <rect
           x="12"
@@ -310,65 +794,41 @@ export function CuttingBoardSVG({
 
       {/* Mirror only the board work area (produce, guides, knife & claw) so ruler & text stay readable */}
       <g transform={leftHanded ? 'translate(400 0) scale(-1 1)' : undefined}>
-        {/* Real-Life Produce Photo or Blueprint Diagram */}
-        <g className="board-produce">
+        {/* Real-Life Dynamic Sliced Produce Pieces OR Blueprint Diagram */}
+        <g className="board-produce" filter={isPhoto ? `url(#${shadowId})` : undefined}>
           {isPhoto ? (
-            <>
-              <image
-                href={produceImageSrc(shapeKey)}
-                x={photoBox.x}
-                y={photoBox.y}
-                width={photoBox.w}
-                height={photoBox.h}
-                preserveAspectRatio="xMidYMid meet"
-                filter={`url(#${shadowId})`}
-                className="board-produce-photo"
-              />
-              {/* Completed knife kerf channels carved cleanly across the photograph */}
-              <g clipPath={`url(#${photoClipId})`}>
-                {done.map((l, i) => (
-                  <g key={`d-${i}`} className="cut-kerf">
-                    {/* Inner cut shadow */}
-                    <line
-                      {...l}
-                      stroke="#3C2512"
-                      strokeOpacity="0.48"
-                      strokeWidth={finished ? 5.2 : 3.8}
-                      strokeLinecap="round"
-                    />
-                    {/* Exposed wooden board separation gap */}
-                    <line
-                      {...l}
-                      stroke={BOARD}
-                      strokeWidth={finished ? 3.2 : 2.1}
-                      strokeLinecap="round"
-                    />
-                    {/* Subtle fresh-cut edge highlight */}
-                    <line
-                      x1={l.x1 + 0.8}
-                      y1={l.y1 + 0.8}
-                      x2={l.x2 + 0.8}
-                      y2={l.y2 + 0.8}
-                      stroke={shape.flesh}
-                      strokeOpacity="0.42"
-                      strokeWidth="0.9"
-                      strokeLinecap="round"
+            pieces.map((p, idx) => {
+              const box = p.imgBox ?? photoBox;
+              const imgCx = box.x + box.w / 2;
+              const rotPart =
+                p.rot && p.px !== undefined && p.py !== undefined
+                  ? ` rotate(${p.rot.toFixed(2)} ${p.px.toFixed(1)} ${p.py.toFixed(1)})`
+                  : '';
+              const transformStr = `translate(${p.tx.toFixed(1)} ${p.ty.toFixed(1)})${rotPart}`;
+              const href = produceImageSrc(shapeKey, Boolean(p.useHalf));
+              return (
+                <g
+                  key={`${step}-${p.id}`}
+                  className={`board-piece${p.isScrap ? ' is-scrap' : ''}`}
+                  transform={transformStr}
+                  opacity={p.opacity ?? 1}
+                  style={{ animationDelay: `${Math.min(idx * 22, 260)}ms` }}
+                >
+                  <g clipPath={`url(#pc-${uid}-${p.id})`}>
+                    <image
+                      href={href}
+                      x={box.x}
+                      y={box.y}
+                      width={box.w}
+                      height={box.h}
+                      preserveAspectRatio="xMidYMid meet"
+                      transform={p.flipX ? `translate(${(imgCx * 2).toFixed(1)} 0) scale(-1 1)` : undefined}
+                      className="board-produce-photo"
                     />
                   </g>
-                ))}
-                {!showGuides &&
-                  current.map((l, i) => (
-                    <line
-                      key={`c-${step}-${i}`}
-                      {...l}
-                      stroke={BOARD}
-                      strokeWidth="2.4"
-                      pathLength={1}
-                      className="cut-gap is-new"
-                    />
-                  ))}
-              </g>
-            </>
+                </g>
+              );
+            })
           ) : (
             <>
               <ShapeOutline form={shape.form} fill={shape.fill} />
@@ -402,7 +862,6 @@ export function CuttingBoardSVG({
           <g clipPath={compact ? undefined : isPhoto ? `url(#${photoClipId})` : `url(#${clipId})`} key={`guides-${patternKey}-${step}`}>
             {current.map((l, i) => (
               <g key={`g-${i}`}>
-                {/* Warm cream halo so dashed vermilion guide is readable on dark & red produce */}
                 <line
                   {...l}
                   stroke="#FFFDF9"
@@ -434,46 +893,36 @@ export function CuttingBoardSVG({
             className="board-knife board-knife-live"
             style={{ transform: `translate(${leadMid.x}px, ${leadMid.y}px) rotate(${leadAngle + 90}deg)` }}
           >
-            {/* Contact shadow under blade */}
             <path d="M3 -96 L3 -4 L18 -4 L18 -76 Q15 -92 3 -96 Z" fill="#2A1B0E" opacity="0.18" />
-            {/* Steel chef's blade pointing up along the cut line, sharp edge at x=0 */}
             <path
               d="M0 -98 L0 -6 L16 -6 L16 -76 Q14 -92 0 -98 Z"
               fill={`url(#${bladeGradId})`}
               stroke="#525C64"
               strokeWidth="1.1"
             />
-            {/* Bevel edge glint */}
             <line x1="1.5" y1="-93" x2="1.5" y2="-8" stroke="#FFFFFF" strokeOpacity="0.85" strokeWidth="1" />
-            {/* Forged steel bolster */}
             <rect x="0.5" y="-8" width="15" height="6" rx="1.5" fill="#7D878F" stroke="#4D565E" strokeWidth="0.8" />
-            {/* Walnut handle + 3 brass rivets */}
             <rect x="1.8" y="-2" width="12.4" height="42" rx="4.5" fill="#3B271B" stroke="#24160E" strokeWidth="0.9" />
             <line x1="4.5" y1="2" x2="4.5" y2="36" stroke="#5B3F2E" strokeWidth="1" opacity="0.55" />
             <circle cx="8" cy="8" r="1.7" fill="#DEC48C" />
             <circle cx="8" cy="20" r="1.7" fill="#DEC48C" />
             <circle cx="8" cy="32" r="1.7" fill="#DEC48C" />
 
-            {/* Anatomical Tucked Claw Hand (knuckles forward against blade flat, fingertips curled safely back) */}
+            {/* Anatomical Tucked Claw Hand */}
             <g transform="translate(-32 -46)" className="board-claw-hand">
-              {/* Soft safety aura showing blade-to-knuckle clearance */}
               <ellipse cx="4" cy="18" rx="22" ry="28" fill="#355E47" opacity="0.1" />
-              {/* Back of hand / metacarpal arch */}
               <path
                 d="M-16 0 C-22 10 -22 28 -15 38 C-8 44 6 42 12 36 L14 4 C8 -3 -8 -5 -16 0 Z"
                 fill="#E8B992"
                 stroke="#9C6A44"
                 strokeWidth="1.2"
               />
-              {/* 3 curled guiding fingers (knuckle ridge facing right toward blade, fingertips tucked left) */}
               <rect x="-2" y="1" width="18" height="10" rx="5" fill="#F0C6A2" stroke="#9C6A44" strokeWidth="1.15" />
               <rect x="0" y="12" width="19" height="10.5" rx="5.2" fill="#F4CCA9" stroke="#9C6A44" strokeWidth="1.15" />
               <rect x="-1" y="23.5" width="17.5" height="9.8" rx="4.8" fill="#EBBF99" stroke="#9C6A44" strokeWidth="1.15" />
-              {/* Knuckle creases */}
               <line x1="8" y1="3.5" x2="8" y2="8.5" stroke="#B68058" strokeWidth="0.9" opacity="0.7" />
               <line x1="10" y1="14.5" x2="10" y2="20" stroke="#B68058" strokeWidth="0.9" opacity="0.7" />
               <line x1="8" y1="26" x2="8" y2="31" stroke="#B68058" strokeWidth="0.9" opacity="0.7" />
-              {/* Tucked thumb behind */}
               <ellipse cx="-11" cy="36" rx="7" ry="4.5" fill="#DDA980" stroke="#9C6A44" strokeWidth="1" />
             </g>
           </g>
@@ -481,9 +930,9 @@ export function CuttingBoardSVG({
       </g>
 
       {!compact && leftHanded && (
-        <g transform="translate(116 18)">
-          <rect width="62" height="24" rx="12" fill="#355E47" />
-          <text x="31" y="16" className="board-chip-text" textAnchor="middle">
+        <g transform="translate(114 18)">
+          <rect width="54" height="24" rx="12" fill="#355E47" />
+          <text x="27" y="16" className="board-chip-text" textAnchor="middle">
             LH
           </text>
         </g>
@@ -493,17 +942,17 @@ export function CuttingBoardSVG({
         <>
           {/* Angle chip */}
           <g transform="translate(18 18)">
-            <rect width="90" height="24" rx="12" fill="#1C1917" fillOpacity="0.92" />
+            <rect width="88" height="24" rx="12" fill="#1C1917" fillOpacity="0.92" />
             <path d="M14 16 L28 16 M14 16 L24 7" stroke="#E0664A" strokeWidth="2" strokeLinecap="round" />
             <text x="36" y="16" className="board-chip-text">
               {bladeAngleDeg}°
             </text>
           </g>
 
-          {/* Step status / target finish badge */}
-          {finished ? (
-            <g transform="translate(248 18)" className="board-target">
-              <rect width="134" height="24" rx="12" fill="#355E47" />
+          {/* Dynamic State / Target Finish Chip */}
+          <g transform={finished ? 'translate(242 18)' : 'translate(232 18)'} className="board-target">
+            <rect width={finished ? 140 : 150} height="24" rx="12" fill={finished ? '#355E47' : '#1C1917'} fillOpacity={finished ? 1 : 0.86} />
+            {finished ? (
               <rect
                 x="10"
                 y={12 - Math.min(s, 12) / 2}
@@ -514,21 +963,15 @@ export function CuttingBoardSVG({
                 stroke="#FAF6F0"
                 strokeWidth="1"
               />
-              <text x="28" y="16" className="board-chip-text">
-                {mm} mm · {sizeAnalogy(mm)}
-              </text>
-            </g>
-          ) : (
-            <g transform="translate(284 18)">
-              <rect width="98" height="24" rx="12" fill="#1C1917" fillOpacity="0.82" />
+            ) : (
               <circle cx="14" cy="12" r="3.5" fill="#E0664A" />
-              <text x="24" y="16" className="board-chip-text">
-                Step {step + 1} / 4
-              </text>
-            </g>
-          )}
+            )}
+            <text x={finished ? 28 : 24} y="16" className="board-chip-text">
+              {stageWord}
+            </text>
+          </g>
 
-          {/* Root intact label (un-mirrored for readability) */}
+          {/* Root intact label */}
           {showRootAnchor && (
             <g transform="translate(160 198)">
               <rect width="80" height="15" rx="7.5" fill="#355E47" />
@@ -557,7 +1000,6 @@ export function CuttingBoardSVG({
                 />
               );
             })}
-            {/* Highlight target mm span right on the ruler */}
             <rect
               x="40"
               y="0"
