@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, Carrot, ChefHat, ClipboardCheck, Crosshair, GraduationCap, HeartHandshake, Home, Search, Sparkles, X } from 'lucide-react';
+import { BookOpen, Carrot, ChefHat, ClipboardCheck, GraduationCap, HeartHandshake, Home, Search, Sparkles, X } from 'lucide-react';
 import type { AppMode, CuisineId, KitchenTimer, LearnerMode } from './types';
 import { DISHES } from './data/kutsinaData';
 import { HomeShowcase } from './components/HomeShowcase';
 import { DishStudio, sortedIngredients } from './components/DishStudio';
-import { TrainingGround } from './components/TrainingGround';
 import { IngredientCompare } from './components/IngredientCompare';
 import { CutLibrary } from './components/CutLibrary';
 import { PrepAndQuiz } from './components/PrepAndQuiz';
@@ -19,7 +18,6 @@ const LH_STORAGE_KEY = 'kutsina.leftHanded.v1';
 const NAV: { id: AppMode; label: string; short: string; icon: typeof ChefHat }[] = [
   { id: 'home', label: 'Home', short: 'Home', icon: Home },
   { id: 'cook', label: 'Cook', short: 'Cook', icon: ChefHat },
-  { id: 'train', label: 'Train', short: 'Train', icon: Crosshair },
   { id: 'ingredient', label: 'Ingredients', short: 'Produce', icon: Carrot },
   { id: 'library', label: 'Techniques', short: 'Cuts', icon: BookOpen },
   { id: 'prep', label: 'My Board', short: 'Board', icon: ClipboardCheck },
@@ -365,20 +363,11 @@ export default function App() {
             onAddTimer={addTimer}
           />
         )}
-        {mode === 'train' && (
-          <TrainingGround
-            learnerMode={learnerMode}
-            onAddTimer={addTimer}
-            onOpenBasics={() => setBasicsOpen(true)}
-            onOpenCut={openCut}
-          />
-        )}
         {mode === 'ingredient' && (
           <IngredientCompare
             leftHanded={leftHanded}
             onOpenDish={openDish}
             onOpenCut={openCut}
-            onOpenTrain={() => setMode('train')}
             onOpenBasics={() => setBasicsOpen(true)}
           />
         )}
@@ -390,7 +379,6 @@ export default function App() {
             leftHanded={leftHanded}
             onToggleLeftHanded={() => setLeftHanded((v) => !v)}
             onOpenBasics={() => setBasicsOpen(true)}
-            onOpenTrain={() => setMode('train')}
           />
         )}
         {mode === 'prep' && (
@@ -399,7 +387,6 @@ export default function App() {
             leftHanded={leftHanded}
             onOpenDish={openDish}
             onOpenCut={openCut}
-            onOpenTrain={() => setMode('train')}
             onOpenBasics={() => setBasicsOpen(true)}
             onTriggerDemoTimer={() =>
               addTimer('Quick test', 5, 'sinigang-na-baboy', 'Sinigang na Baboy')

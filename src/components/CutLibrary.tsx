@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Check, Crosshair, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, Check, ShieldCheck, TriangleAlert } from 'lucide-react';
 import type { Difficulty, KnifeCut, LearnerMode } from '../types';
 import { KNIFE_CUTS } from '../data/kutsinaData';
 import { CuttingBoardSVG } from './CuttingBoardSVG';
@@ -41,7 +41,6 @@ interface Props {
   leftHanded?: boolean;
   onToggleLeftHanded?: () => void;
   onOpenBasics?: () => void;
-  onOpenTrain?: () => void;
 }
 
 export function CutLibrary({
@@ -51,7 +50,6 @@ export function CutLibrary({
   leftHanded = false,
   onToggleLeftHanded,
   onOpenBasics,
-  onOpenTrain,
 }: Props) {
   const [diff, setDiff] = useState<Difficulty | 'all'>('all');
   const cut = cutId ? KNIFE_CUTS.find((c) => c.id === cutId) : undefined;
@@ -73,7 +71,6 @@ export function CutLibrary({
         leftHanded={leftHanded}
         onToggleLeftHanded={onToggleLeftHanded}
         onOpenBasics={onOpenBasics}
-        onOpenTrain={onOpenTrain}
       />
     );
   }
@@ -168,7 +165,6 @@ function CutDetail({
   leftHanded,
   onToggleLeftHanded,
   onOpenBasics,
-  onOpenTrain,
 }: {
   cut: KnifeCut;
   onBack: () => void;
@@ -176,7 +172,6 @@ function CutDetail({
   leftHanded?: boolean;
   onToggleLeftHanded?: () => void;
   onOpenBasics?: () => void;
-  onOpenTrain?: () => void;
 }) {
   return (
     <div className="view workspace">
@@ -221,11 +216,6 @@ function CutDetail({
             <p>{cut.gripCue}</p>
             <p className="eyebrow">Best for</p>
             <p>{cut.bestFor}</p>
-            {onOpenTrain && (
-              <button className="primary-btn" style={{ marginTop: 8, width: '100%', justifyContent: 'center' }} onClick={onOpenTrain}>
-                <Crosshair size={15} /> Practice in Training Ground
-              </button>
-            )}
           </section>
           <RhythmPacer learnerMode={learnerMode} onOpenBasics={onOpenBasics} />
         </aside>

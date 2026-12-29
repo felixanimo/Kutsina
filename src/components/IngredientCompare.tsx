@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { ArrowRight, BookOpen, Crosshair, ShieldCheck } from 'lucide-react';
+import { ArrowRight, BookOpen, ShieldCheck } from 'lucide-react';
 import type { ProduceCategory } from '../types';
 import { KNIFE_CUTS, PRODUCE_PROFILES, getCuisineMeta } from '../data/kutsinaData';
-import { CuttingBoardSVG, shapeFill } from './CuttingBoardSVG';
+import { CuttingBoardSVG, produceImageSrc } from './CuttingBoardSVG';
 
 const CATEGORIES: { id: ProduceCategory | 'all'; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -16,7 +16,6 @@ interface Props {
   leftHanded?: boolean;
   onOpenDish: (dishId: string, ingredientId: string) => void;
   onOpenCut: (cutId: string) => void;
-  onOpenTrain: () => void;
   onOpenBasics: () => void;
 }
 
@@ -24,7 +23,6 @@ export function IngredientCompare({
   leftHanded = false,
   onOpenDish,
   onOpenCut,
-  onOpenTrain,
   onOpenBasics,
 }: Props) {
   const [category, setCategory] = useState<ProduceCategory | 'all'>('all');
@@ -44,7 +42,7 @@ export function IngredientCompare({
           One <em>{produce.name.toLowerCase()}</em>, {produce.comparisons.length} ways to cut it.
         </h1>
         <p className="hero-lede">
-          See why each cuisine shapes the exact same produce differently — then jump straight into the dish, cut guide, or Training Ground drill.
+          See why each cuisine shapes the exact same produce differently — then jump straight into the dish or cut guide.
         </p>
       </section>
 
@@ -57,9 +55,6 @@ export function IngredientCompare({
             {c.label}
           </button>
         ))}
-        <button className="pill" onClick={onOpenTrain}>
-          <Crosshair size={14} aria-hidden="true" /> Practice Drills
-        </button>
       </div>
 
       <div className="produce-strip pill-strip-fade" role="listbox" aria-label="Choose an ingredient">
@@ -71,7 +66,14 @@ export function IngredientCompare({
             className="produce-chip"
             onClick={() => setProduceId(p.id)}
           >
-            <span className="produce-swatch" style={{ background: shapeFill(p.shapeKey) }} aria-hidden="true" />
+            <img
+              className="produce-chip-thumb"
+              src={produceImageSrc(p.shapeKey)}
+              alt=""
+              width={20}
+              height={20}
+              loading="lazy"
+            />
             {p.name}
           </button>
         ))}

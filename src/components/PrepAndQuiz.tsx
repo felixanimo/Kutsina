@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Bell, Check, Crosshair, RotateCcw, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, Bell, BookOpen, Check, RotateCcw, ShieldCheck, X } from 'lucide-react';
 import { DISHES, KNIFE_CUTS, QUIZ_QUESTIONS, getCuisineMeta } from '../data/kutsinaData';
 import { CuttingBoardSVG } from './CuttingBoardSVG';
 import { sortedIngredients } from './DishStudio';
@@ -9,7 +9,6 @@ interface Props {
   leftHanded?: boolean;
   onOpenDish: (dishId: string, ingredientId?: string) => void;
   onOpenCut: (cutId: string) => void;
-  onOpenTrain: () => void;
   onOpenBasics: () => void;
   onTriggerDemoTimer: () => void;
   onResetChecked: () => void;
@@ -17,30 +16,11 @@ interface Props {
 
 function readLocalStats() {
   let warmupCount = 0;
-  let drillsDone = 0;
-  let safetyGate = 0;
-  let rubricAvg = '—';
   try {
     const w = localStorage.getItem('kutsina.warmup.v1');
     if (w) warmupCount = (JSON.parse(w) as string[]).length;
   } catch { /* ignore */ }
-  try {
-    const t = localStorage.getItem('kutsina.training.v1');
-    if (t) {
-      const parsed = JSON.parse(t) as {
-        safetyChecks?: string[];
-        completedDrills?: string[];
-        rubric?: Record<string, number>;
-      };
-      safetyGate = parsed.safetyChecks?.length ?? 0;
-      drillsDone = parsed.completedDrills?.length ?? 0;
-      const vals = Object.values(parsed.rubric ?? {});
-      if (vals.length) {
-        rubricAvg = (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1);
-      }
-    }
-  } catch { /* ignore */ }
-  return { warmupCount, drillsDone, safetyGate, rubricAvg };
+  return { warmupCount };
 }
 
 export function PrepAndQuiz({
@@ -48,7 +28,6 @@ export function PrepAndQuiz({
   leftHanded = false,
   onOpenDish,
   onOpenCut,
-  onOpenTrain,
   onOpenBasics,
   onTriggerDemoTimer,
   onResetChecked,
@@ -64,7 +43,7 @@ export function PrepAndQuiz({
           Prep check &amp; <em>knife mastery</em>.
         </h1>
         <p className="hero-lede">
-          Every tab connects back here — track Module 0 safety, Training Ground drills, active dishes, and your knife instinct score.
+          Every tab connects back here — track Module 0 safety, active dishes, techniques, and your knife instinct score.
         </p>
       </section>
 
@@ -79,12 +58,12 @@ export function PrepAndQuiz({
           </div>
         </button>
 
-        <button className="hub-tile" onClick={onOpenTrain}>
-          <Crosshair size={18} aria-hidden="true" />
+        <button className="hub-tile" onClick={() => onOpenCut(KNIFE_CUTS[0].id)}>
+          <BookOpen size={18} aria-hidden="true" />
           <div>
-            <span className="mono hub-tile-val">{stats.drillsDone}/9 drills</span>
-            <strong>Training Ground</strong>
-            <span className="hub-tile-sub">Rubric {stats.rubricAvg}/4 · Gate {stats.safetyGate}/3</span>
+            <span className="mono hub-tile-val">{KNIFE_CUTS.length} cuts</span>
+            <strong>Technique Atlas</strong>
+            <span className="hub-tile-sub">Step-by-step blade guides &amp; pacer</span>
           </div>
         </button>
 
@@ -111,14 +90,14 @@ export function PrepAndQuiz({
           {active.length === 0 ? (
             <div className="empty-hub-box">
               <p className="empty">
-                Nothing sliced yet. Start in <strong>Cook</strong> to tick off ingredients — or run a drill in <strong>Training Ground</strong> first.
+                Nothing sliced yet. Start in <strong>Cook</strong> to tick off ingredients — or open a cut guide in <strong>Techniques</strong> first.
               </p>
               <div className="control-group control-group-wrap">
                 <button className="primary-btn" onClick={() => onOpenDish('sinigang-na-baboy')}>
                   Start Sinigang Guide <ArrowRight size={15} />
                 </button>
-                <button className="ghost-btn" onClick={onOpenTrain}>
-                  Open Training Ground
+                <button className="ghost-btn" onClick={() => onOpenCut(KNIFE_CUTS[0].id)}>
+                  Browse Techniques
                 </button>
               </div>
             </div>
@@ -160,7 +139,7 @@ export function PrepAndQuiz({
           )}
         </section>
 
-        <Quiz leftHanded={leftHanded} onOpenCut={onOpenCut} onOpenTrain={onOpenTrain} />
+        <Quiz leftHanded={leftHanded} onOpenCut={onOpenCut} />
       </div>
     </div>
   );
@@ -169,11 +148,9 @@ export function PrepAndQuiz({
 function Quiz({
   leftHanded,
   onOpenCut,
-  onOpenTrain,
 }: {
   leftHanded: boolean;
   onOpenCut: (cutId: string) => void;
-  onOpenTrain: () => void;
 }) {
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -190,9 +167,9 @@ function Quiz({
   if (finished) {
     const verdict =
       score === total
-        ? 'Sharp instincts. Ready for Level 3–4 drills!'
+        ? 'Sharp instincts. The board is yours.'
         : score >= total - 2
-          ? 'Solid hands — revisit a cut guide or run a quick Training Ground set.'
+          ? 'Solid hands — revisit a cut guide in Techniques to sharpen the rest.'
           : 'Good start. Walk through the guided cuts and Module 0 safety, then try again.';
     return (
       <section className="quiz quiz-done" aria-label="Quiz result">
@@ -205,8 +182,8 @@ function Quiz({
           <button className="primary-btn" onClick={restart}>
             <RotateCcw size={16} /> Try again
           </button>
-          <button className="ghost-btn" onClick={onOpenTrain}>
-            <Crosshair size={15} /> Practice Drills
+          <button className="ghost-btn" onClick={() => onOpenCut(KNIFE_CUTS[0].id)}>
+            <BookOpen size={15} /> Browse Techniques
           </button>
         </div>
       </section>

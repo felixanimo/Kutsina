@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Eye, EyeOff, Grid3x3, Hand, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Grid3x3, Hand, Image as ImageIcon, Layers, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import type { CutPatternKey, CutStep, IngredientShapeKey, LearnerMode } from '../types';
-import { CuttingBoardSVG } from './CuttingBoardSVG';
+import { CuttingBoardSVG, parseMm, sizeAnalogy } from './CuttingBoardSVG';
 
 interface GuidedCutProps {
   shapeKey: IngredientShapeKey;
@@ -42,8 +42,10 @@ export function GuidedCut({
   const [playing, setPlaying] = useState(false);
   const [showGuides, setShowGuides] = useState(true);
   const [showGrid, setShowGrid] = useState(learnerMode === 'student');
+  const [viewStyle, setViewStyle] = useState<'photo' | 'blueprint'>('photo');
   const [speaking, setSpeaking] = useState(false);
   const last = steps.length - 1;
+  const approxMm = parseMm(targetMm);
 
   useEffect(() => {
     if (learnerMode === 'student') setShowGrid(true);
@@ -101,7 +103,7 @@ export function GuidedCut({
         </div>
         <dl className="spec-row">
           <div className="spec">
-            <dt>Target</dt>
+            <dt>Target · ≈ {sizeAnalogy(approxMm)}</dt>
             <dd>{targetMm}</dd>
           </div>
           <div className="spec">
@@ -129,6 +131,7 @@ export function GuidedCut({
           showGuides={showGuides}
           showGrid={showGrid}
           leftHanded={leftHanded}
+          viewStyle={viewStyle}
         />
         <div className="board-progress" aria-hidden="true">
           <span style={{ transform: `scaleX(${(step + 1) / steps.length})` }} />
@@ -149,6 +152,15 @@ export function GuidedCut({
           </button>
         </div>
         <div className="control-group control-group-wrap">
+          <button
+            className="toggle-btn"
+            aria-pressed={viewStyle === 'photo'}
+            onClick={() => setViewStyle((v) => (v === 'photo' ? 'blueprint' : 'photo'))}
+            title="Switch between real produce photo and blueprint schematic"
+          >
+            {viewStyle === 'photo' ? <ImageIcon size={15} /> : <Layers size={15} />}
+            {viewStyle === 'photo' ? 'Photo' : 'Blueprint'}
+          </button>
           <button className="toggle-btn" aria-pressed={showGuides} onClick={() => setShowGuides((v) => !v)}>
             {showGuides ? <Eye size={15} /> : <EyeOff size={15} />} Guides
           </button>

@@ -9,7 +9,6 @@ import {
   ChevronDown,
   ClipboardCheck,
   Clock,
-  Crosshair,
   GraduationCap,
   HeartHandshake,
   ShieldCheck,
@@ -91,14 +90,6 @@ const PORTALS = [
     sub: 'Guided prep order & stovetop finish',
     icon: ChefHat,
     tone: 'cook',
-  },
-  {
-    mode: 'train' as AppMode,
-    eyebrow: 'Levels 1 → 4 · Drills',
-    title: 'Training Ground',
-    sub: 'Practice produce, mm ruler & rubrics',
-    icon: Crosshair,
-    tone: 'train',
   },
   {
     mode: 'ingredient' as AppMode,
@@ -257,11 +248,11 @@ export function HomeShowcase({
           </p>
 
           <div className="home-hero-ctas">
-            <button className="home-cta-primary" onClick={() => onNavigate('train')}>
-              <Crosshair size={18} aria-hidden="true" /> Open Training Ground
+            <button className="home-cta-primary" onClick={() => onNavigate('cook')}>
+              <ChefHat size={18} aria-hidden="true" /> Practice by Cooking
             </button>
-            <button className="home-cta-secondary" onClick={() => onNavigate('cook')}>
-              <ChefHat size={17} aria-hidden="true" /> Practice by Cooking
+            <button className="home-cta-secondary" onClick={() => onNavigate('library')}>
+              <BookOpen size={17} aria-hidden="true" /> Browse Techniques
             </button>
             <button className="home-cta-secondary" onClick={onOpenBasics}>
               <ShieldCheck size={17} aria-hidden="true" /> Module 0: Safety

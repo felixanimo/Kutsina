@@ -198,7 +198,7 @@ img {
   inset: auto 0 0 0;
   z-index: var(--z-bottom-nav, 70);
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   background: rgba(28, 25, 23, 0.96);
@@ -566,9 +566,32 @@ img {
 }
 .board-chip-text {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 10.5px;
   font-weight: 600;
   fill: #faf6f0;
+}
+.board-micro-text {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  fill: #faf6f0;
+}
+.board-produce-photo {
+  transition: opacity 0.25s var(--ease-out);
+}
+.cut-kerf {
+  animation: knife-in 0.35s var(--ease-out) both;
+}
+.board-anchor-pin {
+  animation: knife-in 0.4s var(--ease-spring) both;
+}
+.produce-chip-thumb {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex: none;
+  filter: drop-shadow(0 1px 1.5px rgba(28, 25, 23, 0.22));
 }
 .board-ruler-text {
   font-family: var(--font-mono);
@@ -4984,18 +5007,14 @@ html:has(.is-home-view) {
    Knife Training Ground — Professional Studio Theme & 5-Col Portals
    ================================================================= */
 
-/* Upgrade Home Screen 06 to 5 crisp vertical portal columns */
+/* Home Screen 06 — 4 crisp vertical portal columns */
 .home-portal-grid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-
-.portal-train {
-  background: linear-gradient(180deg, #271b2e 0%, #6b3a5b 120%);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 @media (max-width: 1080px) {
   .home-portal-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
