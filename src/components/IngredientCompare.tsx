@@ -42,7 +42,7 @@ export function IngredientCompare({
           One <em>{produce.name.toLowerCase()}</em>, {produce.comparisons.length} ways to cut it.
         </h1>
         <p className="hero-lede">
-          See why each cuisine shapes the exact same produce differently — then jump straight into the dish or cut guide.
+          Same produce, different geometry — tap any cut to start.
         </p>
       </section>
 
@@ -73,6 +73,7 @@ export function IngredientCompare({
               width={20}
               height={20}
               loading="lazy"
+              decoding="async"
             />
             {p.name}
           </button>

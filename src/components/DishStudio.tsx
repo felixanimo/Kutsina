@@ -109,7 +109,7 @@ function DishBrowser({
           </h1>
         </div>
         <p className="cook-sub-compact">
-          Every dish is built around real blade work — from safe setup and guided cuts straight through stovetop finish.
+          Pick a dish — follow every cut from board to stove.
         </p>
       </header>
 
@@ -142,27 +142,29 @@ function DishBrowser({
           {results.map((d) => {
             const done = d.ingredients.filter((i) => checked.has(i.id)).length;
             const hero = sortedIngredients(d)[d.ingredients.length > 1 ? 1 : 0];
-            const skills = [...new Set(d.ingredients.map((i) => i.cutLabel))].slice(0, 3);
+            const pct = d.ingredients.length > 0 ? Math.round((done / d.ingredients.length) * 100) : 0;
             return (
               <li key={d.id}>
                 <button className="dish-card" onClick={() => onSelectDish(d.id)}>
                   <div className="dish-card-board">
                     <CuttingBoardSVG compact shapeKey={hero.shapeKey} patternKey={hero.patternKey} step={3} targetMm={hero.targetMm} label={`${hero.name} preview`} />
                     <span className={`cuisine-badge badge-${d.cuisine}`}>{getCuisineMeta(d.cuisine).name}</span>
+                    {done > 0 && (
+                      <span className="dish-card-progress" aria-hidden="true">
+                        <span style={{ width: `${pct}%` }} />
+                      </span>
+                    )}
                   </div>
                   <div className="dish-card-body">
                     <h2 className="dish-card-title">{d.name}</h2>
                     <p className="dish-card-sub">{d.localSubtitle}</p>
-                    <ul className="skill-tags">
-                      {skills.map((s) => (
-                        <li key={s}>{s}</li>
-                      ))}
-                    </ul>
-                    <div className="dish-card-meta">
+                    <div className="dish-card-meta mono">
+                      <span><Clock size={12} aria-hidden="true" /> {d.prepMinutes}m</span>
+                      <span>·</span>
                       <span>{d.ingredients.length} cuts</span>
-                      <span><Clock size={13} aria-hidden="true" /> {d.prepMinutes} min</span>
+                      <span>·</span>
                       <span className={`diff diff-${d.difficulty.toLowerCase()}`}>{d.difficulty}</span>
-                      {done > 0 && <span className="progress-chip">{done}/{d.ingredients.length} done</span>}
+                      {done > 0 && <span className="progress-chip">{done}/{d.ingredients.length}</span>}
                     </div>
                   </div>
                 </button>

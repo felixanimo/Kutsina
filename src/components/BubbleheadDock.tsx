@@ -264,7 +264,7 @@ export function BubbleheadDock({
 
       {/* Main Draggable Messenger-Style Bubblehead */}
       <button
-        className={`bubble-head${activeTimers.length > 0 ? ' is-running' : ''}${hasDone ? ' is-alert' : ''}`}
+        className={`bubble-head${activeTimers.length > 0 ? ' is-running' : ''}${hasDone ? ' is-alert' : ''}${timers.length === 0 && !open ? ' is-idle' : ''}`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

@@ -1,0 +1,1057 @@
+/* =====================================================================
+   KUTSINA — LIGHT LIQUID-GLASS JAZZ ATELIER (10-Layer Unified Stack)
+   Warm Linen Parchment × Frosted Ivory Glass × Espresso Walnut × Antique Brass
+   ===================================================================== */
+
+:root {
+  /* Strict 10-Layer Z-Index Stack — every surface owns one stratum */
+  --z-canvas: 0;          /* L0: warm linen parchment & soft amber/sage orbs */
+  --z-parallax: 10;       /* L1: subtle scroll-zoom decorative depth layers */
+  --z-content: 20;        /* L2: main scroll sections, cards & 3D WebGL stage */
+  --z-content-elev: 30;   /* L3: sticky sub-filters & elevated focused cards */
+  --z-subbar: 40;         /* L4: contextual bottom elbow action bars */
+  --z-topbar: 50;         /* L5: floating frosted Liquid-Glass pill header */
+  --z-hairline: 55;       /* L6: antique-brass scroll progress hairline */
+  --z-bottom-nav: 60;     /* L7: mobile floating Liquid-Glass dock */
+  --z-bubblehead: 70;     /* L8: draggable Liquid-Glass Bubblehead orb & toast */
+  --z-bubble-panel: 80;   /* L9: expanded Bubblehead glass drawer */
+  --z-modal: 100;         /* L10: Module 0 Safety dialog backdrop & glass sheet */
+
+  /* Restored Light Warm-Linen Jazz Palette (high-contrast espresso ink) */
+  --atelier-bg: #faf6f0;
+  --atelier-bg-2: #f3ece1;
+  --atelier-ink: #1c1917;
+  --atelier-ink-soft: #4a3f35;
+  --atelier-ink-muted: #68594a;
+  --atelier-brass: #b9821e;
+  --atelier-brass-bright: #f4d38c;
+  --atelier-chili: #c84b31;
+  --atelier-sage: #355e47;
+
+  /* 3 Cohesive Light Liquid-Glass Surface Tiers */
+  --glass-chrome-bg: rgba(250, 246, 240, 0.78);
+  --glass-chrome-border: rgba(28, 25, 23, 0.11);
+  --glass-chrome-spec: inset 0 1px 0 rgba(255, 255, 255, 0.88), inset 0 -1px 0 rgba(185, 130, 30, 0.1);
+
+  --glass-card-bg: linear-gradient(155deg, rgba(255, 254, 251, 0.82) 0%, rgba(248, 241, 230, 0.74) 100%);
+  --glass-card-bg-hover: linear-gradient(155deg, rgba(255, 255, 253, 0.94) 0%, rgba(250, 244, 234, 0.86) 100%);
+  --glass-card-border: rgba(28, 25, 23, 0.1);
+  --glass-card-border-hover: rgba(185, 130, 30, 0.44);
+  --glass-card-spec:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 1px 0 0 rgba(255, 255, 255, 0.56),
+    0 16px 40px -24px rgba(56, 38, 18, 0.24);
+
+  --glass-float-bg: rgba(255, 252, 247, 0.9);
+  --glass-float-border: rgba(185, 130, 30, 0.28);
+  --glass-float-spec:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 24px 60px -22px rgba(40, 26, 12, 0.32);
+
+  --lg-blur: blur(20px) saturate(1.38);
+  --lg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Preserve original light semantic tokens — zero white-on-cream bugs! */
+  --linen: #faf6f0;
+  --linen-2: #f3ece1;
+  --walnut: #1c1917;
+  --walnut-2: #44392f;
+  --muted: #68594a;
+  --line: #e2d5c2;
+  --studio-gold: #f4d38c;
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  :root {
+    --glass-chrome-bg: rgba(250, 246, 240, 0.96);
+    --glass-card-bg: #fffdf9;
+    --glass-float-bg: #fffdf9;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   L0: Bright Airy Warm-Linen Atmospheric Backdrop (Fixed, Non-Interactive)
+   --------------------------------------------------------------------- */
+html,
+body {
+  background: var(--atelier-bg) !important;
+  color: var(--atelier-ink) !important;
+}
+
+.atelier-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-canvas);
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 58% at 50% -8%, rgba(244, 211, 140, 0.26), transparent 62%),
+    radial-gradient(ellipse 68% 55% at 88% 85%, rgba(200, 75, 49, 0.08), transparent 60%),
+    radial-gradient(ellipse 64% 52% at 10% 76%, rgba(53, 94, 71, 0.08), transparent 62%),
+    linear-gradient(180deg, #fcf9f4 0%, #f6efe4 56%, #faf6f0 100%);
+}
+
+.atelier-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(88px);
+  opacity: 0.28;
+  will-change: transform;
+}
+
+.atelier-orb-brass {
+  width: min(54vw, 640px);
+  height: min(54vw, 640px);
+  top: -16vh;
+  right: -8vw;
+  background: radial-gradient(circle, rgba(244, 211, 140, 0.62), rgba(185, 130, 30, 0.14) 55%, transparent 72%);
+  animation: orbFloatA 20s ease-in-out infinite alternate;
+}
+
+.atelier-orb-chili {
+  width: min(44vw, 520px);
+  height: min(44vw, 520px);
+  bottom: -14vh;
+  left: -8vw;
+  background: radial-gradient(circle, rgba(200, 75, 49, 0.28), rgba(200, 75, 49, 0.04) 60%, transparent 76%);
+  animation: orbFloatB 24s ease-in-out infinite alternate;
+}
+
+.atelier-orb-sage {
+  width: min(38vw, 440px);
+  height: min(38vw, 440px);
+  top: 40vh;
+  left: 34vw;
+  background: radial-gradient(circle, rgba(53, 94, 71, 0.2), transparent 72%);
+  animation: orbFloatA 28s ease-in-out infinite alternate-reverse;
+}
+
+.atelier-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.032;
+  background-image: radial-gradient(rgba(28, 25, 23, 0.55) 0.5px, transparent 0.5px);
+  background-size: 4px 4px;
+}
+
+@keyframes orbFloatA {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-3.5%, 5%, 0) scale(1.06); }
+}
+
+@keyframes orbFloatB {
+  0% { transform: translate3d(0, 0, 0) scale(1.02); }
+  100% { transform: translate3d(4%, -4%, 0) scale(0.95); }
+}
+
+/* ---------------------------------------------------------------------
+   L2: Content Stratum & Cinema-Lens Scroll-Zoom Engine
+   --------------------------------------------------------------------- */
+.app {
+  position: relative;
+  z-index: var(--z-content);
+  background: transparent;
+  color: var(--atelier-ink);
+}
+
+.main {
+  position: relative;
+  z-index: var(--z-content);
+}
+
+[data-scroll-zoom] {
+  --sz-scale: 1;
+  --sz-y: 0px;
+  --sz-op: 1;
+  --sz-bg-scale: 1;
+}
+
+[data-scroll-zoom] .sz-stage {
+  transform: translate3d(0, var(--sz-y, 0px), 0) scale(var(--sz-scale, 1));
+  opacity: var(--sz-op, 1);
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+/* ---------------------------------------------------------------------
+   L5 & L6: Floating Light Liquid-Glass Topbar & Brass Scroll Hairline
+   ZERO height shift across Everyday / Student / Comfort modes!
+   --------------------------------------------------------------------- */
+.topbar-v2,
+.topbar {
+  z-index: var(--z-topbar) !important;
+  background: var(--glass-chrome-bg) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border-bottom: 1px solid var(--glass-chrome-border) !important;
+  box-shadow: var(--glass-chrome-spec), 0 10px 28px -22px rgba(40, 26, 12, 0.28) !important;
+}
+
+.topbar-v2 .brand-word {
+  color: var(--atelier-ink) !important;
+}
+
+.topbar-search {
+  background: rgba(255, 255, 255, 0.72) !important;
+  border: 1px solid rgba(28, 25, 23, 0.12) !important;
+  color: var(--atelier-ink-muted) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.topbar-search:focus-within {
+  border-color: var(--atelier-brass) !important;
+  box-shadow: 0 0 0 3px rgba(185, 130, 30, 0.16), inset 0 1px 0 #fff !important;
+  color: var(--atelier-ink) !important;
+}
+
+.topbar-search input {
+  color: var(--atelier-ink) !important;
+}
+
+.topbar-search input::placeholder {
+  color: var(--atelier-ink-muted) !important;
+}
+
+.topbar-search-clear {
+  background: rgba(28, 25, 23, 0.08) !important;
+  color: var(--atelier-ink-soft) !important;
+}
+
+.topnav-link {
+  color: var(--atelier-ink-soft) !important;
+}
+
+.topnav-link:hover {
+  color: var(--atelier-ink) !important;
+}
+
+/* Intentional dark espresso active nav pill with warm brass gold text */
+.topnav.mag-nav .topnav-link[aria-current="page"] {
+  color: var(--atelier-brass-bright) !important;
+}
+
+.mag-pill-top {
+  background: linear-gradient(155deg, #2a211b, #17120e) !important;
+  border: 1px solid rgba(244, 211, 140, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 232, 0.2), 0 8px 18px -10px rgba(28, 20, 12, 0.5) !important;
+}
+
+.lens-switch {
+  background: rgba(255, 255, 255, 0.58) !important;
+  border: 1px solid rgba(28, 25, 23, 0.11) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.lens-btn {
+  color: var(--atelier-ink-muted) !important;
+}
+
+.lens-btn:hover {
+  color: var(--atelier-ink) !important;
+}
+
+.mag-pill-lens {
+  background: linear-gradient(155deg, #2a211b, #17120e) !important;
+  border: 1px solid rgba(244, 211, 140, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 232, 0.18) !important;
+}
+
+.lens-switch.mag-nav .lens-btn.is-active {
+  color: var(--atelier-brass-bright) !important;
+}
+
+.home-scroll-hairline {
+  z-index: var(--z-hairline) !important;
+}
+
+/* ---------------------------------------------------------------------
+   L7–L10: Mobile Dock, Bubblehead Orb, Floating Drawer & Safety Modal
+   --------------------------------------------------------------------- */
+.tabbar {
+  z-index: var(--z-bottom-nav) !important;
+  background: var(--glass-chrome-bg) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border-top: 1px solid var(--glass-chrome-border) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 -10px 26px -18px rgba(40, 26, 12, 0.25) !important;
+}
+
+.tabbar .tab {
+  color: var(--atelier-ink-muted) !important;
+}
+
+.tabbar .tab[aria-current="page"] {
+  color: var(--atelier-ink) !important;
+}
+
+.bubble-dock {
+  z-index: var(--z-bubblehead) !important;
+}
+
+.bubble-head {
+  background: linear-gradient(155deg, #2c221b, #17120e) !important;
+  border: 1.5px solid rgba(244, 211, 140, 0.52) !important;
+  box-shadow: 0 14px 32px -12px rgba(28, 20, 12, 0.55) !important;
+  color: var(--atelier-brass-bright) !important;
+}
+
+.bubble-panel {
+  z-index: var(--z-bubble-panel) !important;
+  background: var(--glass-float-bg) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid var(--glass-float-border) !important;
+  box-shadow: var(--glass-float-spec) !important;
+  color: var(--atelier-ink) !important;
+}
+
+.basics-backdrop {
+  z-index: var(--z-modal) !important;
+  background: rgba(20, 15, 12, 0.52) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+}
+
+.basics-sheet {
+  background: var(--glass-float-bg) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid var(--glass-float-border) !important;
+  box-shadow: var(--glass-float-spec) !important;
+  color: var(--atelier-ink) !important;
+}
+
+/* ---------------------------------------------------------------------
+   Light Liquid-Glass Jazz Bands (HomeShowcase)
+   --------------------------------------------------------------------- */
+.jazz-opening,
+.jazz-bench {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(28, 25, 23, 0.09) !important;
+  overflow-x: clip;
+}
+
+/* Band 3 stays as an intentional Midnight Espresso Jazz contrast band! */
+.jazz-studio {
+  background: radial-gradient(circle at 82% 20%, #2e241d 0%, #17120e 62%, #100c09 100%) !important;
+  color: #faf6f0 !important;
+}
+
+.jazz-studio .jazz-eyebrow {
+  color: #f4d38c !important;
+}
+
+.jazz-studio .jazz-studio-body {
+  color: rgba(250, 246, 240, 0.78) !important;
+}
+
+.jazz-opening {
+  min-height: calc(100svh - var(--topbar-h));
+  padding-top: clamp(28px, 4.5vw, 56px);
+  padding-bottom: clamp(32px, 5vw, 64px);
+}
+
+.jazz-title {
+  color: var(--atelier-ink) !important;
+}
+
+.jazz-title strong {
+  color: var(--atelier-ink) !important;
+}
+
+.jazz-script {
+  color: var(--atelier-chili) !important;
+}
+
+.jazz-eyebrow {
+  color: var(--atelier-ink-muted) !important;
+}
+
+.ice-prompt,
+.jazz-hero-lead,
+.jazz-panel-copy {
+  color: var(--atelier-ink-soft) !important;
+}
+
+.jazz-section-title,
+.jazz-editorial-panel h3,
+.jazz-feature-foot h2 {
+  color: var(--atelier-ink) !important;
+}
+
+/* Frosted Milky-Linen Glass Cards (zero white-on-cream bugs anywhere!) */
+.ice-board-btn,
+.jazz-feature-card,
+.jazz-editorial-panel,
+.jazz-cut-stage,
+.home-cuisine-preview,
+.dish-card,
+.cut-card,
+.compare-card,
+.anatomy,
+.insight,
+.philosophy,
+.guided,
+.stage-timers-bar,
+.step-detail,
+.prep-item-main,
+.spec,
+.hub-tile,
+.detail-card,
+.rhythm-card,
+.used-in,
+.quiz-card {
+  position: relative;
+  background: var(--glass-card-bg) !important;
+  backdrop-filter: blur(18px) saturate(1.32);
+  -webkit-backdrop-filter: blur(18px) saturate(1.32);
+  border: 1px solid var(--glass-card-border) !important;
+  box-shadow: var(--glass-card-spec) !important;
+  color: var(--atelier-ink) !important;
+  transition:
+    transform 220ms var(--lg-ease),
+    border-color 220ms var(--lg-ease),
+    box-shadow 220ms var(--lg-ease) !important;
+}
+
+.ice-board-btn:hover,
+.jazz-feature-card:hover,
+.home-cuisine-preview:hover,
+.dish-card:hover,
+.cut-card:hover,
+.compare-card:hover {
+  background: var(--glass-card-bg-hover) !important;
+  border-color: var(--glass-card-border-hover) !important;
+  transform: translate3d(0, -3px, 0);
+}
+
+/* Crisp readable espresso text on every light glass card
+   Scoped carefully so dark espresso banners keep warm ivory + antique gold ink. */
+.dish-card-title,
+.cut-card-name,
+.compare-title,
+.guided-title,
+.spec dd,
+.step-instruction,
+.prep-item-name,
+.detail-card h2,
+.detail-card h3,
+.rhythm-card h2,
+.rhythm-card h3,
+.used-in h2,
+.used-in h3,
+.used-in li button,
+.used-in strong {
+  color: var(--atelier-ink) !important;
+}
+
+.dish-card-sub,
+.dish-card-meta,
+.cut-card-local,
+.cut-card-best,
+.compare-reason,
+.spec dt,
+.muted,
+.jazz-text-link,
+.jazz-hero-meta,
+.ice-board-head,
+.jazz-feature-head,
+.ice-board-cue,
+.detail-card p,
+.used-in p,
+.used-in span {
+  color: var(--atelier-ink-soft) !important;
+}
+
+/* Dark Espresso Hero Banners (Cook, Ingredients, Techniques, My Board, Train, Intro) */
+.cook-head-compact,
+.view > .hero,
+.view > .hero-tight,
+.intro-hero,
+.train-hero {
+  background: linear-gradient(140deg, #2b211a 0%, #1c1612 58%, #15100c 100%) !important;
+  color: #faf6f0 !important;
+  border: 1px solid rgba(244, 211, 140, 0.22) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 232, 0.12),
+    0 24px 52px -28px rgba(24, 16, 10, 0.45) !important;
+}
+
+:is(.cook-head-compact, .view > .hero, .view > .hero-tight, .intro-hero, .train-hero) :is(.cook-title-compact, .hero-title, h1, h2) {
+  color: #faf6f0 !important;
+}
+
+:is(.cook-head-compact, .view > .hero, .view > .hero-tight, .intro-hero, .train-hero) :is(.cook-title-compact em, .hero-title em, h1 em) {
+  color: #f4d38c !important;
+}
+
+:is(.cook-head-compact, .view > .hero, .view > .hero-tight, .intro-hero, .train-hero) :is(.cook-sub-compact, .hero-lede, .intro-hero-desc, .train-hero-sub, p) {
+  color: rgba(250, 246, 240, 0.84) !important;
+}
+
+:is(.cook-head-compact, .view > .hero, .view > .hero-tight, .intro-hero, .train-hero) .eyebrow {
+  color: #f4d38c !important;
+  letter-spacing: 0.12em;
+}
+
+/* Light-surface eyebrows stay crisp high-contrast espresso/walnut */
+.eyebrow {
+  color: #5c4b3a;
+}
+
+.jazz-eyebrow {
+  color: #5c4730 !important;
+  font-weight: 600;
+}
+
+.jazz-studio .jazz-eyebrow {
+  color: #f4d38c !important;
+}
+
+/* Active step pill inside DishStudio/CutLibrary keeps bright ivory subtext */
+.step-item.is-active :is(span, small, strong, .step-title) {
+  color: #f4d38c !important;
+}
+
+/* Seven Knife Traditions — refined interactive hover, halo, and rail layers */
+.home-route-wrap.jazz-route-wrap {
+  position: relative;
+  isolation: isolate;
+  z-index: var(--z-content-elev);
+  padding: 6px 0 12px;
+}
+
+.home-route-line {
+  background: linear-gradient(90deg, rgba(185, 130, 30, 0.25), rgba(200, 75, 49, 0.35), rgba(53, 94, 71, 0.3)) !important;
+  height: 2px !important;
+  top: 34px !important;
+  opacity: 0.72 !important;
+  border-radius: 999px;
+}
+
+.home-route-node {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  cursor: pointer;
+  transition:
+    transform 220ms var(--lg-ease),
+    background-color 220ms var(--lg-ease),
+    border-color 220ms var(--lg-ease),
+    box-shadow 220ms var(--lg-ease) !important;
+}
+
+.home-route-node .home-route-dot-shell {
+  transition:
+    transform 240ms var(--lg-ease),
+    box-shadow 240ms var(--lg-ease),
+    background-color 220ms var(--lg-ease);
+}
+
+.home-route-node .home-route-dot {
+  transition: transform 240ms var(--lg-ease), box-shadow 240ms var(--lg-ease);
+}
+
+.home-route-node .home-route-label {
+  position: relative;
+  color: #4a3f35;
+  transition: color 200ms var(--lg-ease), letter-spacing 200ms var(--lg-ease);
+}
+
+.home-route-node .home-route-label::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  right: 50%;
+  bottom: -4px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--atelier-brass);
+  transition: left 240ms var(--lg-ease), right 240ms var(--lg-ease);
+}
+
+.home-route-node.is-active .home-route-label {
+  color: var(--atelier-ink);
+  font-weight: 700;
+}
+
+.home-route-node.is-active .home-route-label::after {
+  left: 10%;
+  right: 10%;
+  background: var(--atelier-chili);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-route-node:hover:not(.is-active) {
+    transform: translate3d(0, -3px, 0);
+    background: rgba(255, 253, 249, 0.72);
+    border-color: rgba(185, 130, 30, 0.28);
+    box-shadow: 0 12px 24px -16px rgba(48, 32, 14, 0.34);
+  }
+  .home-route-node:hover .home-route-dot-shell {
+    transform: scale(1.16);
+    background: #fffdf9;
+    box-shadow: 0 0 0 3px rgba(185, 130, 30, 0.28), 0 8px 18px -6px rgba(28, 25, 23, 0.3);
+  }
+  .home-route-node:hover .home-route-dot {
+    transform: scale(1.18);
+  }
+  .home-route-node:hover .home-route-label {
+    color: var(--atelier-ink);
+  }
+  .home-route-node:hover .home-route-label::after {
+    left: 14%;
+    right: 14%;
+  }
+}
+
+/* Layer hygiene for Dish card signature badge & scroll-zoom sections */
+[data-scroll-zoom] {
+  position: relative;
+  z-index: var(--z-content);
+}
+.jazz-bench {
+  padding-bottom: clamp(44px, 6vw, 76px);
+}
+.jazz-studio {
+  position: relative;
+  z-index: var(--z-content-elev);
+}
+.home-cuisine-preview {
+  overflow: hidden;
+  isolation: isolate;
+}
+.home-cuisine-preview .home-cuisine-badge,
+.home-cuisine-preview .badge-sig {
+  position: relative;
+  z-index: 4;
+}
+
+/* Keep 3D viewport HUD off the maple board zones */
+.produce-3d-shell,
+.tomato-3d-shell {
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: auto !important;
+  background: #f4ede2;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.produce-3d-canvas-wrap,
+.tomato-3d-canvas-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  min-height: 240px;
+}
+
+.produce-3d-topbar,
+.tomato-3d-hud-top {
+  position: static !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #1c1917;
+  border-bottom: 1px solid rgba(244, 211, 140, 0.2);
+  pointer-events: auto !important;
+  z-index: 3;
+}
+
+.produce-3d-footer,
+.tomato-3d-hint-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px;
+  background: rgba(28, 25, 23, 0.94);
+  border-top: 1px solid rgba(244, 211, 140, 0.16);
+  color: rgba(250, 246, 240, 0.8);
+  font-size: 0.66rem;
+  font-family: var(--font-mono);
+}
+
+.tomato-3d-hint {
+  position: static !important;
+  background: transparent !important;
+  padding: 0 !important;
+  color: rgba(244, 211, 140, 0.82) !important;
+}
+
+/* Light Liquid-Glass Pill Buttons & Segmented Controls */
+.pill,
+.toggle-btn,
+.home-cta-secondary,
+.ghost-btn,
+.ice-sample-tab,
+.jazz-seg,
+.produce-chip,
+.stage-timer-chip,
+.icon-btn {
+  position: relative;
+  background: rgba(255, 254, 251, 0.72) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(28, 25, 23, 0.14) !important;
+  color: var(--atelier-ink-soft) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+}
+
+.pill:hover,
+.toggle-btn:hover,
+.home-cta-secondary:hover,
+.ghost-btn:hover,
+.produce-chip:hover {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(185, 130, 30, 0.5) !important;
+  color: var(--atelier-ink) !important;
+}
+
+.pill[aria-pressed="true"],
+.toggle-btn[aria-pressed="true"],
+.jazz-seg-btn.is-active,
+.ice-sample-tab.is-active,
+.produce-chip[aria-selected="true"] {
+  background: linear-gradient(155deg, #2a211b, #17120e) !important;
+  border-color: rgba(244, 211, 140, 0.42) !important;
+  color: #f4d38c !important;
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255, 248, 232, 0.2), 0 8px 18px -10px rgba(28, 20, 12, 0.45) !important;
+}
+
+.home-cta-gold {
+  background: linear-gradient(155deg, #f4d38c, #d4a145) !important;
+  border: 1px solid rgba(255, 248, 232, 0.65) !important;
+  color: #17120e !important;
+  font-weight: 700;
+}
+
+.home-cta-primary,
+.primary-btn,
+.play-btn {
+  position: relative;
+  background: linear-gradient(155deg, #d8593d 0%, #b84128 100%) !important;
+  border: 1px solid rgba(255, 224, 204, 0.42) !important;
+  color: #fffdf9 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 230, 0.42), 0 10px 24px -12px rgba(200, 75, 49, 0.52) !important;
+}
+
+/* Light-glass Icebreaker paths & cut tiles */
+.ice-paths {
+  border-top: 1px solid rgba(28, 25, 23, 0.12) !important;
+}
+
+.ice-path-row,
+.jazz-dish-row {
+  position: relative;
+  border-bottom: 1px solid rgba(28, 25, 23, 0.11) !important;
+  color: var(--atelier-ink) !important;
+  border-radius: 12px;
+}
+
+.ice-path-row:hover,
+.jazz-dish-row:hover {
+  background: rgba(185, 130, 30, 0.08);
+  color: var(--atelier-chili) !important;
+}
+
+.ice-path-main .mono,
+.jazz-dish-row .mono {
+  color: var(--atelier-ink-muted) !important;
+}
+
+.jazz-cut-tile {
+  position: relative;
+  background: rgba(255, 254, 251, 0.78) !important;
+  border: 1px solid rgba(28, 25, 23, 0.12) !important;
+  color: var(--atelier-ink) !important;
+}
+
+.jazz-cut-tile.is-active {
+  background: linear-gradient(155deg, #2a211b, #17120e) !important;
+  border-color: rgba(244, 211, 140, 0.45) !important;
+}
+
+.jazz-cut-tile.is-active strong {
+  color: #f4d38c !important;
+}
+
+.jazz-cut-tile.is-active .mono {
+  color: rgba(244, 211, 140, 0.76) !important;
+}
+
+/* Ensure dark Studio Notes tabs retain luminous contrast inside Band 3 */
+.jazz-studio .jazz-note-tab {
+  background: rgba(255, 248, 232, 0.06) !important;
+  border: 1px solid rgba(244, 211, 140, 0.18) !important;
+  color: rgba(250, 246, 240, 0.8) !important;
+}
+
+.jazz-studio .jazz-note-tab.is-active {
+  background: rgba(244, 211, 140, 0.14) !important;
+  border-color: rgba(244, 211, 140, 0.56) !important;
+  color: #f4d38c !important;
+}
+
+/* Light-surface Comfort 55+ extra contrast — zero topbar shift! */
+.app[data-learner-mode="comfort"] .main :is(.dish-card, .cut-card, .compare-card, .jazz-editorial-panel, .step-detail, .detail-card) {
+  border-color: rgba(28, 25, 23, 0.28) !important;
+}
+
+.app[data-learner-mode="comfort"] .main :is(.muted, .dish-card-sub, .dish-card-meta) {
+  color: #3f352c !important;
+}
+
+/* ---------------------------------------------------------------------
+   SHAPE-MATCHED LIGHT LIQUID-GLASS RIPPLE ENGINE & SPECULAR SHEEN
+   Visible warm antique-brass / espresso wave (never invisible white!)
+   --------------------------------------------------------------------- */
+.lg-ripple-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.lg-ripple-wave {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  transform: scale(0);
+  opacity: 0;
+  will-change: transform, opacity;
+  background: radial-gradient(
+    circle,
+    rgba(185, 130, 30, 0.34) 0%,
+    rgba(28, 25, 23, 0.16) 44%,
+    rgba(185, 130, 30, 0) 72%
+  );
+}
+
+.lg-ripple-wave.is-pill {
+  animation: lgRipplePill 560ms var(--lg-ease) forwards;
+}
+
+.lg-ripple-wave.is-card {
+  background: radial-gradient(
+    circle,
+    rgba(185, 130, 30, 0.24) 0%,
+    rgba(200, 75, 49, 0.1) 42%,
+    rgba(185, 130, 30, 0) 70%
+  );
+  animation: lgRippleCard 720ms var(--lg-ease) forwards;
+}
+
+.lg-ripple-wave.is-circle {
+  background: radial-gradient(
+    circle,
+    rgba(244, 211, 140, 0.5) 0%,
+    rgba(185, 130, 30, 0.22) 52%,
+    transparent 74%
+  );
+  animation: lgRippleCircle 520ms var(--lg-ease) forwards;
+}
+
+@keyframes lgRipplePill {
+  0% { transform: scale(0.08); opacity: 0.78; }
+  45% { opacity: 0.48; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+@keyframes lgRippleCard {
+  0% { transform: scale(0.05); opacity: 0.72; }
+  50% { opacity: 0.36; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+@keyframes lgRippleCircle {
+  0% { transform: scale(0.2); opacity: 0.85; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dish-card::after,
+  .cut-card::after,
+  .compare-card::after,
+  .jazz-editorial-panel::after,
+  .jazz-feature-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 240ms var(--lg-ease);
+    background: radial-gradient(
+      260px circle at var(--lg-x, 50%) var(--lg-y, 50%),
+      rgba(255, 255, 255, 0.58),
+      rgba(244, 211, 140, 0.14) 38%,
+      transparent 72%
+    );
+  }
+
+  .dish-card:hover::after,
+  .cut-card:hover::after,
+  .compare-card:hover::after,
+  .jazz-editorial-panel:hover::after,
+  .jazz-feature-card:hover::after {
+    opacity: 1;
+  }
+}
+
+[data-lg-pulse="1"] { animation: lgRimPulseA 480ms var(--lg-ease); }
+[data-lg-pulse="2"] { animation: lgRimPulseB 480ms var(--lg-ease); }
+
+@keyframes lgRimPulseA {
+  0% { box-shadow: 0 0 0 0 rgba(185, 130, 30, 0.38), var(--glass-card-spec); }
+  100% { box-shadow: 0 0 0 6px rgba(185, 130, 30, 0), var(--glass-card-spec); }
+}
+@keyframes lgRimPulseB {
+  0% { box-shadow: 0 0 0 0 rgba(185, 130, 30, 0.38), var(--glass-card-spec); }
+  100% { box-shadow: 0 0 0 6px rgba(185, 130, 30, 0), var(--glass-card-spec); }
+}
+
+/* Light-framed 3D Stage & Controls */
+.ice-3d-frame {
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(28, 25, 23, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 22px 52px -26px rgba(48, 32, 14, 0.34);
+  background: #f2e8d9;
+}
+
+.ice-3d-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #1c1917;
+  color: #faf6f0;
+  border-top: 1px solid rgba(244, 211, 140, 0.22);
+}
+
+.ice-3d-controls .ice-board-cue {
+  color: rgba(250, 246, 240, 0.86) !important;
+}
+
+.ice-3d-controls .toggle-btn {
+  background: rgba(255, 248, 232, 0.1) !important;
+  border-color: rgba(244, 211, 140, 0.28) !important;
+  color: #faf6f0 !important;
+}
+
+/* Step list & cues inside DishStudio / CutLibrary */
+.step-item {
+  background: rgba(255, 254, 251, 0.76) !important;
+  border: 1px solid rgba(28, 25, 23, 0.12) !important;
+  color: var(--atelier-ink-soft) !important;
+}
+
+.step-item.is-active {
+  background: linear-gradient(155deg, #2a211b, #17120e) !important;
+  border-color: rgba(244, 211, 140, 0.42) !important;
+  color: #f4d38c !important;
+}
+
+.spread-bar {
+  background: rgba(255, 254, 251, 0.78) !important;
+  border: 1px solid rgba(28, 25, 23, 0.12) !important;
+}
+
+.spread-label,
+.spread-val {
+  color: var(--atelier-ink-soft) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atelier-orb,
+  .lg-ripple-wave,
+  [data-lg-pulse] {
+    animation: none !important;
+  }
+  [data-scroll-zoom] .sz-stage {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
+
+/* 6-Stage Interactive Cut Stepper + Safety Footer */
+.produce-3d-stages {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  padding: 7px 12px;
+  background: #231c16;
+  border-top: 1px solid rgba(244, 211, 140, 0.14);
+}
+
+.produce-3d-stage-pill {
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 211, 140, 0.24);
+  background: rgba(255, 248, 232, 0.06);
+  color: rgba(250, 246, 240, 0.78);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms var(--lg-ease), background-color 160ms var(--lg-ease), border-color 160ms var(--lg-ease);
+}
+
+.produce-3d-stage-pill:hover {
+  background: rgba(244, 211, 140, 0.2);
+  color: #fffaf0;
+  transform: translateY(-1px);
+}
+
+.produce-3d-stage-pill.is-done {
+  background: rgba(53, 94, 71, 0.56);
+  border-color: rgba(125, 211, 162, 0.52);
+  color: #d9f9e6;
+}
+
+.produce-3d-stage-pill.is-active {
+  background: #f4d38c;
+  border-color: #f4d38c;
+  color: #1c1917;
+  box-shadow: 0 0 0 3px rgba(244, 211, 140, 0.24);
+}
+
+.produce-3d-safety {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.produce-3d-safety-note {
+  color: rgba(250, 246, 240, 0.84);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.produce-3d-grip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Signature badge layering on Home Band 2 dish card */
+.home-cuisine-preview-board {
+  position: relative;
+  isolation: isolate;
+}
+.home-cuisine-preview-board .cuisine-badge {
+  position: relative;
+  z-index: 4;
+}

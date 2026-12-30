@@ -17,6 +17,7 @@ export function useMagneticPill<T extends HTMLElement>(activeKey: string) {
   const containerRef = useRef<T | null>(null);
   const itemRefs = useRef<Map<string, HTMLElement>>(new Map());
   const rafRef = useRef<number | null>(null);
+  const raf2Ref = useRef<number | null>(null);
   const hasPlacedRef = useRef(false);
   const [pill, setPill] = useState<PillState>({ x: 0, width: 0, ready: false, instant: true });
 
@@ -65,7 +66,9 @@ export function useMagneticPill<T extends HTMLElement>(activeKey: string) {
 
       // Clear the one-shot instant flag on the next frame so subsequent clicks slide smoothly
       if (instant) {
-        requestAnimationFrame(() => {
+        if (raf2Ref.current !== null) cancelAnimationFrame(raf2Ref.current);
+        raf2Ref.current = requestAnimationFrame(() => {
+          raf2Ref.current = null;
           setPill((prev) => (prev.instant ? { ...prev, instant: false } : prev));
         });
       }
@@ -94,6 +97,7 @@ export function useMagneticPill<T extends HTMLElement>(activeKey: string) {
     return () => {
       mounted = false;
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      if (raf2Ref.current !== null) cancelAnimationFrame(raf2Ref.current);
       ro.disconnect();
       container.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', measure);

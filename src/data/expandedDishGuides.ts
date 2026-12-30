@@ -1,4 +1,4 @@
-import type { DishGuide } from './dishGuides';
+import type { DishGuide } from './dishGuideTypes';
 
 export const EXPANDED_DISH_GUIDES: Record<string, DishGuide> = {
   'beef-caldereta': {

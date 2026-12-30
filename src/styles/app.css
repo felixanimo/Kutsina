@@ -9,7 +9,7 @@
   --maple-2: #e4d4be;
   --walnut: #1c1917;
   --walnut-2: #44392f;
-  --muted: #7a6a5a;
+  --muted: #6c5c4d;
   --line: #e2d5c2;
   --chili: #c84b31;
   --chili-soft: #f6dfd6;
@@ -137,7 +137,7 @@ img {
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: var(--z-topbar, 50);
   display: flex;
   align-items: center;
   gap: 24px;
@@ -1012,18 +1012,17 @@ img {
   position: relative;
   border-radius: 20px;
   overflow: hidden;
-  box-shadow: 0 18px 30px -22px rgba(80, 50, 20, 0.6);
+  background: #17110d;
+  box-shadow: 0 18px 34px -22px rgba(28, 20, 12, 0.65);
 }
 .board-progress {
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 3px;
-  background: rgba(28, 25, 23, 0.08);
+  height: 2.5px;
+  background: rgba(244, 211, 140, 0.14);
 }
 .board-progress span {
   display: block;
   height: 100%;
-  background: var(--chili);
+  background: linear-gradient(90deg, var(--chili), var(--studio-gold));
   transform-origin: left;
   transition: transform 0.5s var(--ease-out);
 }
@@ -2544,36 +2543,62 @@ body {
   font-weight: 600;
 }
 
-/* Comfort mode (55+ / Older Adults & Accessibility-First) */
-.app[data-learner-mode="comfort"] {
-  font-size: 17px;
-  line-height: 1.65;
-}
-
+/* Comfort mode (55+ / Older Adults & Accessibility-First)
+   ZERO Chrome Shift: topbar, nav pills, lens switcher & toolbar heights remain
+   pixel-locked across all 3 modes; readability & tap comfort apply strictly to
+   content/cooking surfaces. */
 .app[data-learner-mode="comfort"] .step-instruction {
-  font-size: 1.15rem;
-  line-height: 1.55;
+  font-size: 1.14rem;
+  line-height: 1.62;
+  color: var(--walnut);
 }
 
-.app[data-learner-mode="comfort"] .step-claw,
-.app[data-learner-mode="comfort"] .insight p,
-.app[data-learner-mode="comfort"] .prep-item-name {
-  font-size: 1rem;
+.app[data-learner-mode="comfort"] :is(
+  .step-claw,
+  .insight p,
+  .prep-item-name,
+  .dish-story-body,
+  .dish-hero-hook,
+  .cook-step-desc,
+  .basics-card p,
+  .cut-card-best,
+  .compare-reason,
+  .jazz-panel-copy,
+  .ice-prompt
+) {
+  font-size: 1.03rem;
+  line-height: 1.62;
 }
 
-.app[data-learner-mode="comfort"] .lens-btn,
-.app[data-learner-mode="comfort"] .pill,
-.app[data-learner-mode="comfort"] .primary-btn,
-.app[data-learner-mode="comfort"] .ghost-btn,
-.app[data-learner-mode="comfort"] .prep-item-main,
-.app[data-learner-mode="comfort"] .stage-timer-chip,
-.app[data-learner-mode="comfort"] .step-item,
-.app[data-learner-mode="comfort"] .bubble-preset-chip {
-  min-height: 50px;
+/* Content-only generous row rhythm (never touches .topbar or .lens-btn) */
+.app[data-learner-mode="comfort"] .main :is(
+  .prep-item-main,
+  .step-item,
+  .stage-timer-chip,
+  .bubble-preset-chip
+) {
+  min-height: 46px;
 }
 
-.app[data-learner-mode="comfort"] .muted {
-  color: #55483c;
+/* Non-shifting hit-slop expansion on standalone content buttons */
+.app[data-learner-mode="comfort"] .main :is(.primary-btn, .ghost-btn, .stage-timer-chip) {
+  position: relative;
+}
+
+.app[data-learner-mode="comfort"] .main :is(.primary-btn, .ghost-btn, .stage-timer-chip)::after {
+  content: '';
+  position: absolute;
+  inset: -5px -2px;
+}
+
+.app[data-learner-mode="comfort"] :not(.home-dark) > .muted,
+.app[data-learner-mode="comfort"] .view .muted,
+.app[data-learner-mode="comfort"] .view .eyebrow {
+  color: #4f4237;
+}
+
+.app[data-learner-mode="comfort"] .main :is(.dish-card, .cut-card, .compare-card, .anatomy, .insight) {
+  border-color: rgba(28, 25, 23, 0.22);
 }
 
 .step-comfort-cue {
@@ -2674,7 +2699,7 @@ body {
 
 .bubble-dock {
   position: fixed;
-  z-index: 60;
+  z-index: var(--z-bubblehead, 80);
   width: 58px;
   height: 58px;
   touch-action: none;
@@ -2698,7 +2723,21 @@ body {
   border: 2px solid #fffdf9;
   box-shadow: 0 10px 26px -8px rgba(28, 25, 23, 0.55);
   cursor: grab;
-  transition: transform 160ms var(--ease-spring), background-color 160ms var(--ease-out);
+  transition: transform 160ms var(--ease-spring), background-color 160ms var(--ease-out), opacity 180ms var(--ease-out);
+}
+
+/* Whisper-quiet resting state when zero timers are active */
+.bubble-head.is-idle {
+  opacity: 0.72;
+  transform: scale(0.88);
+  border-color: rgba(244, 211, 140, 0.35);
+  box-shadow: 0 6px 18px -8px rgba(28, 25, 23, 0.38);
+}
+
+.bubble-head.is-idle:hover,
+.bubble-head.is-idle:focus-visible {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .bubble-head:hover {
@@ -4128,7 +4167,9 @@ html:has(.is-home-view) {
   --z-rail: 60;           /* vertical left scroll-dot rail */
   --z-bottom-nav: 70;     /* mobile bottom tab bar */
   --z-bubblehead: 80;     /* draggable Messenger Bubblehead & toast */
-  --z-bubble-panel: 90;   /* expanded Bubblehead drawer / modal */
+  --z-scroll-hairline: 51; /* scroll progress hairline above topbar */
+  --z-bubble-panel: 90;    /* expanded Bubblehead drawer / panel */
+  --z-modal: 120;          /* Module 0 safety dialog & blocking modals */
 
   /* Unified Flagship Surface Tokens */
   --studio-dark-bg: radial-gradient(circle at 82% 20%, #2e251f 0%, #171412 62%, #0f0d0c 100%);
@@ -4287,8 +4328,9 @@ html:has(.is-home-view) {
 }
 
 .home-route-node:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--amber), 0 0 0 5px rgba(185, 130, 30, 0.2);
+  outline: 2px solid #5a4326;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(185, 130, 30, 0.22);
   background: rgba(255, 253, 249, 0.72);
 }
 
@@ -4841,7 +4883,7 @@ html:has(.is-home-view) {
 .basics-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: var(--z-modal, 120);
   background: rgba(15, 13, 12, 0.65);
   backdrop-filter: blur(6px);
   display: grid;
@@ -6215,4 +6257,1225 @@ html:has(.is-home-view) {
   background: var(--studio-dark-bg);
   color: var(--studio-gold);
   border-color: #2e251f;
+}
+
+/* =================================================================
+   Jazz Editorial Evolution — 3-Band Home + Interactive First-Cut Icebreaker
+   Preserves linen/maple/espresso-walnut/brass-gold/chili palette
+   ================================================================= */
+
+.home-scroll-hairline {
+  position: fixed;
+  top: var(--topbar-h);
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: var(--z-scroll-hairline, 51);
+  pointer-events: none;
+  background: transparent;
+}
+
+.home-scroll-hairline-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--amber) 0%, var(--studio-gold) 70%, var(--chili) 100%);
+  opacity: 0.85;
+  will-change: transform;
+}
+
+.home-jazz-shell {
+  width: 100%;
+  overflow-x: clip;
+}
+
+.jazz-band {
+  width: 100%;
+  padding: clamp(36px, 5.5vw, 72px) clamp(16px, 4vw, 48px);
+  position: relative;
+}
+
+.jazz-opening {
+  min-height: calc(100svh - var(--topbar-h));
+  display: flex;
+  align-items: center;
+  background:
+    radial-gradient(ellipse 68% 58% at 78% 36%, rgba(244, 211, 140, 0.16), transparent 72%),
+    var(--linen);
+  border-bottom: 1px solid var(--line);
+}
+
+.jazz-bench {
+  background: var(--linen-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.jazz-studio {
+  background: var(--studio-dark-bg);
+  color: var(--linen);
+}
+
+.jazz-container {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.jazz-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.home-dark .jazz-eyebrow {
+  color: var(--studio-gold);
+}
+
+.jazz-title {
+  margin: 0;
+  font-family: var(--font-display);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  color: var(--walnut);
+}
+
+.jazz-script {
+  display: block;
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(1.9rem, 3.8vw, 3.1rem);
+  color: var(--chili);
+  margin-bottom: 4px;
+}
+
+.jazz-title strong {
+  display: block;
+  font-weight: 700;
+  font-size: clamp(2.55rem, 5.4vw, 4.4rem);
+  letter-spacing: -0.035em;
+}
+
+.jazz-rule {
+  width: 56px;
+  height: 1px;
+  margin: 18px 0;
+  background: linear-gradient(90deg, var(--amber), rgba(185, 130, 30, 0.15));
+}
+
+.jazz-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 2px;
+  font-size: 0.76rem;
+  color: var(--muted);
+  border-bottom: 1px solid transparent;
+  transition: color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+
+.jazz-text-link:hover {
+  color: var(--walnut);
+  border-bottom-color: var(--amber);
+}
+
+/* Band 01 — First-Visit Interactive Icebreaker */
+.ice-stage,
+.jazz-hero-returning {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+  gap: clamp(28px, 5vw, 64px);
+  align-items: center;
+}
+
+.ice-prompt,
+.jazz-hero-lead {
+  margin: 0 0 22px;
+  font-size: clamp(0.98rem, 1.35vw, 1.08rem);
+  line-height: 1.58;
+  color: var(--walnut-2);
+  max-width: 44ch;
+}
+
+.ice-paths {
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+
+.ice-path-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 13px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  color: var(--walnut);
+  transition: padding-left 180ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+
+.ice-path-row:hover {
+  padding-left: 12px;
+  color: var(--chili);
+  border-bottom-color: var(--amber);
+}
+
+.ice-path-row.is-ready:first-child {
+  border-bottom-color: rgba(185, 130, 30, 0.45);
+}
+
+.ice-path-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+}
+
+.ice-path-main strong {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 600;
+}
+
+.ice-path-main .mono {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.ice-foot {
+  margin-top: 14px;
+}
+
+.ice-board-col {
+  display: grid;
+  gap: 12px;
+}
+
+.ice-board-btn {
+  width: 100%;
+  text-align: left;
+  background: #fffdf9;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 16px 18px;
+  box-shadow: var(--studio-shadow);
+  transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+
+.ice-board-btn:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: var(--amber);
+}
+
+.ice-board-btn:active {
+  transform: scale(0.99);
+}
+
+.ice-board-btn.is-sliced {
+  border-color: rgba(53, 94, 71, 0.42);
+}
+
+.ice-board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.ice-board-canvas {
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--maple);
+}
+
+.ice-board-cue {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 12px;
+  font-size: 0.76rem;
+  color: var(--walnut-2);
+}
+
+.ice-cue-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--chili);
+  flex-shrink: 0;
+  transition: background-color 200ms var(--ease-out);
+}
+
+.ice-cue-dot.is-done {
+  background: var(--sage);
+}
+
+.ice-sample-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.ice-sample-tab {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  color: var(--muted);
+  border: 1px solid transparent;
+  transition: color 160ms var(--ease-out), border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+
+.ice-sample-tab:hover {
+  color: var(--walnut);
+}
+
+.ice-sample-tab.is-active {
+  color: var(--walnut);
+  background: #fffdf9;
+  border-color: var(--line);
+}
+
+/* Band 01 — Returning Hero */
+.jazz-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.jazz-hero-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.jazz-feature-card {
+  width: 100%;
+  text-align: left;
+  background: #fffdf9;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 16px 18px;
+  box-shadow: var(--studio-shadow);
+  transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out);
+}
+
+.jazz-feature-card:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: var(--amber);
+}
+
+.jazz-feature-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.jazz-feature-board {
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--maple);
+}
+
+.jazz-feature-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.jazz-feature-foot h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.32rem;
+  font-weight: 600;
+  color: var(--walnut);
+}
+
+.jazz-feature-foot p {
+  margin: 2px 0 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+/* Band 02 — Tonight's Bench */
+.jazz-bench-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 26px;
+}
+
+.jazz-section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 3vw, 2.3rem);
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--walnut);
+}
+
+.jazz-bench-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.jazz-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--linen);
+  border: 1px solid var(--line);
+}
+
+.jazz-seg-btn {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+
+.jazz-seg-btn.is-active {
+  background: var(--walnut);
+  color: var(--studio-gold);
+}
+
+.jazz-route-wrap {
+  margin-bottom: 26px;
+}
+
+.jazz-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: clamp(20px, 3.5vw, 40px);
+  align-items: start;
+}
+
+.jazz-editorial-panel {
+  background: #fffdf9;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: clamp(20px, 3vw, 30px);
+  box-shadow: var(--studio-shadow);
+}
+
+.jazz-editorial-panel h3 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2.4vw, 1.9rem);
+  font-weight: 600;
+  color: var(--walnut);
+}
+
+.jazz-panel-copy {
+  margin: 0 0 18px;
+  color: var(--walnut-2);
+  line-height: 1.6;
+}
+
+.jazz-blade-note {
+  margin: 0 0 18px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.jazz-dish-list {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.jazz-dish-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--walnut);
+  text-align: left;
+  transition: color 150ms var(--ease-out), padding-left 150ms var(--ease-out);
+}
+
+.jazz-dish-row:hover {
+  color: var(--chili);
+  padding-left: 8px;
+}
+
+.jazz-dish-row .mono {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.jazz-cut-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 22px;
+  scrollbar-width: none;
+}
+
+.jazz-cut-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.jazz-cut-tile {
+  flex: 0 0 auto;
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: #fffdf9;
+  border: 1px solid var(--line);
+  text-align: left;
+  transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+
+.jazz-cut-tile .mono {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.jazz-cut-tile strong {
+  font-size: 0.84rem;
+  color: var(--walnut);
+}
+
+.jazz-cut-tile.is-active {
+  background: var(--studio-dark-bg);
+  border-color: #2e251f;
+}
+
+.jazz-cut-tile.is-active .mono {
+  color: rgba(244, 211, 140, 0.78);
+}
+
+.jazz-cut-tile.is-active strong {
+  color: var(--studio-gold);
+}
+
+.jazz-cut-stage {
+  background: #fffdf9;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 16px;
+  box-shadow: var(--studio-shadow);
+}
+
+/* Band 03 — Late-Night Studio Notes */
+.jazz-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+  padding-bottom: 30px;
+  border-bottom: 1px solid var(--studio-border-dark);
+}
+
+.jazz-studio-copy h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 3vw, 2.35rem);
+  font-weight: 600;
+  color: var(--linen);
+}
+
+.jazz-studio-body {
+  margin: 0 0 20px;
+  color: rgba(250, 246, 240, 0.78);
+  max-width: 48ch;
+  line-height: 1.6;
+}
+
+.jazz-note-tabs {
+  display: grid;
+  gap: 8px;
+}
+
+.jazz-note-tab {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(244, 211, 140, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+  color: rgba(250, 246, 240, 0.74);
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+
+.jazz-note-tab:hover {
+  border-color: rgba(244, 211, 140, 0.36);
+  color: var(--linen);
+}
+
+.jazz-note-tab.is-active {
+  background: rgba(244, 211, 140, 0.1);
+  border-color: rgba(244, 211, 140, 0.55);
+  color: var(--studio-gold);
+}
+
+.jazz-note-num {
+  font-size: 0.74rem;
+  opacity: 0.75;
+}
+
+.jazz-studio-rail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  flex-wrap: wrap;
+  padding-top: 22px;
+}
+
+.jazz-studio-rail button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 2px;
+  font-size: 0.84rem;
+  color: rgba(250, 246, 240, 0.76);
+  border-bottom: 1px solid transparent;
+  transition: color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+
+.jazz-studio-rail button:hover {
+  color: var(--studio-gold);
+  border-bottom-color: rgba(244, 211, 140, 0.5);
+}
+
+@media (max-width: 860px) {
+  .ice-stage,
+  .jazz-hero-returning,
+  .jazz-split-grid,
+  .jazz-studio-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .jazz-opening {
+    min-height: auto;
+  }
+}
+
+/* Calm 3-slot Dish Card progress hairline */
+.dish-card-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(28, 25, 23, 0.08);
+  pointer-events: none;
+}
+
+.dish-card-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--sage);
+  transition: width 220ms var(--ease-out);
+}
+
+/* =================================================================
+   Slow Cut-and-Sort Board Choreography + Grounded Knife/Hand Rigs
+   Pure GPU compositor (transform + opacity) · prefers-reduced-motion safe
+   ================================================================= */
+
+.board-zone-label {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  fill: #5a4326;
+  opacity: 0.78;
+}
+
+.board-zone-label.is-ready {
+  fill: #355e47;
+  opacity: 0.82;
+}
+
+.board-zone,
+.board-produce,
+.board-anchor-pin,
+.cut-guide,
+.home-scroll-hairline-fill {
+  pointer-events: none;
+}
+
+.board-zone {
+  animation: zone-fade-in 520ms var(--ease-out) both;
+}
+
+@keyframes zone-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Blade-synced piece gliding from intact (0,0,0deg) -> separated / sorted staging spot */
+.board-piece-glide {
+  transform-box: view-box;
+  will-change: transform, opacity;
+  animation: piece-cut-glide var(--glide-dur, 1150ms) cubic-bezier(0.22, 1, 0.36, 1) var(--piece-delay, 260ms) both;
+}
+
+.board-piece-glide.is-scrap {
+  filter: saturate(0.72);
+}
+
+.board-piece-spread {
+  transition: transform 160ms var(--ease-out);
+}
+
+@keyframes piece-cut-glide {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  28% {
+    transform: translate3d(calc(var(--to-x, 0px) * 0.24), calc(var(--to-y, 0px) * 0.24), 0)
+      rotate(calc(var(--to-rot, 0deg) * 0.22));
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--to-x, 0px), var(--to-y, 0px), 0) rotate(var(--to-rot, 0deg));
+    opacity: var(--to-op, 1);
+  }
+}
+
+/* Fresh blade-pass kerf gleam tracing behind the knife */
+.board-kerf-gleam {
+  stroke: #fffaf0;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dashoffset: var(--kerf-len, 80);
+  opacity: 0;
+  pointer-events: none;
+  animation: kerf-sweep calc(960ms * var(--dur-scale, 1)) var(--ease-out) calc(120ms * var(--dur-scale, 1)) both;
+}
+
+@keyframes kerf-sweep {
+  0% {
+    stroke-dashoffset: var(--kerf-len, 80);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.92;
+  }
+  72% {
+    stroke-dashoffset: 0;
+    opacity: 0.65;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+/* Decoupled Grounded Knife & Claw-Hand Outer Anchors (explicit view-box origin for smooth glide + LH mirror parity) */
+.board-knife-rig,
+.board-claw-rig {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transition:
+    transform calc(680ms * var(--dur-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1),
+    opacity calc(420ms * var(--dur-scale, 1)) var(--ease-out);
+  pointer-events: none;
+}
+
+.board-knife-rig {
+  filter: drop-shadow(0 4px 4px rgba(40, 25, 10, 0.24));
+}
+
+.board-knife-rig.is-parked {
+  opacity: 0.78;
+}
+
+.board-claw-rig.is-hidden {
+  opacity: 0;
+}
+
+/* 6 Cut-Specific Slow Knife Motion Families (local blade coords: cutting belly at 0,0) */
+.knife-motion {
+  transform-box: fill-box;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.knife-push-glide {
+  animation: kf-push-glide calc(1550ms * var(--dur-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes kf-push-glide {
+  0% {
+    transform: translate3d(6px, -16px, 0) rotate(-3deg);
+  }
+  38% {
+    transform: translate3d(-2px, 6px, 0) rotate(1.5deg);
+  }
+  72% {
+    transform: translate3d(-6px, 12px, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+.knife-rock-chop {
+  animation: kf-rock-chop calc(1700ms * var(--dur-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes kf-rock-chop {
+  0% {
+    transform: translate3d(4px, -10px, 0) rotate(7deg);
+  }
+  36% {
+    transform: translate3d(0, 6px, 0) rotate(-3deg);
+  }
+  68% {
+    transform: translate3d(-6px, 2px, 0) rotate(4deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+.knife-halve-fan {
+  animation: kf-halve-fan calc(1800ms * var(--dur-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes kf-halve-fan {
+  0% {
+    transform: translate3d(0, -22px, 0);
+  }
+  42% {
+    transform: translate3d(0, 10px, 0);
+  }
+  75% {
+    transform: translate3d(4px, 4px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.knife-flat-smash {
+  animation: kf-flat-smash calc(1450ms * var(--dur-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes kf-flat-smash {
+  0% {
+    transform: translate3d(0, -18px, 0) scale(1.04);
+  }
+  38% {
+    transform: translate3d(0, 4px, 0) scale(0.95);
+  }
+  68% {
+    transform: translate3d(0, 2px, 0) scale(0.97);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.knife-oblique-roll {
+  animation: kf-oblique-roll calc(1900ms * var(--dur-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes kf-oblique-roll {
+  0% {
+    transform: translate3d(8px, -14px, 0) rotate(-4deg);
+  }
+  52% {
+    transform: translate3d(-6px, 10px, 0) rotate(2deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+.knife-peel-carve {
+  animation: kf-peel-carve calc(2100ms * var(--dur-scale, 1)) cubic-bezier(0.22, 0.8, 0.36, 1) both;
+}
+
+@keyframes kf-peel-carve {
+  0% {
+    transform: translate3d(8px, -10px, 0) rotate(6deg);
+  }
+  50% {
+    transform: translate3d(-4px, 8px, 0) rotate(-5deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+/* Subtle grounded claw-hand micro-retraction synced with blade pass */
+.claw-motion {
+  transform-box: fill-box;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.claw-push-glide,
+.claw-rock-chop,
+.claw-oblique-roll {
+  animation: kf-claw-inch calc(1650ms * var(--dur-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes kf-claw-inch {
+  0% {
+    transform: translate3d(4px, 0, 0);
+  }
+  55% {
+    transform: translate3d(-5px, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.claw-halve-fan,
+.claw-peel-carve {
+  animation: kf-claw-pin calc(1800ms * var(--dur-scale, 1)) var(--ease-out) both;
+}
+
+@keyframes kf-claw-pin {
+  0% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(0.96);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.claw-flat-smash {
+  animation: kf-claw-smash calc(1450ms * var(--dur-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes kf-claw-smash {
+  0% {
+    transform: translate3d(0, -14px, 0) scale(1.03);
+  }
+  38% {
+    transform: translate3d(0, 4px, 0) scale(0.93);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Accessibility: snap immediately to crisp sorted layout under reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .board-piece-glide,
+  .board-kerf-gleam,
+  .board-kerf-brass,
+  .board-ghost-layer,
+  .board-produce.is-revealing,
+  .knife-motion,
+  .claw-motion,
+  .board-zone {
+    animation: none !important;
+  }
+
+  .board-piece-glide {
+    transform: translate3d(var(--to-x, 0px), var(--to-y, 0px), 0) rotate(var(--to-rot, 0deg));
+    opacity: var(--to-op, 1);
+  }
+}
+
+/* =================================================================
+   Continuous Step-to-Step Cut Cross-Dissolve & Jazz Studio Butcher Block
+   (Zero abrupt photo swaps · antique-brass kerf sweep · espresso ruler)
+   ================================================================= */
+
+.board-svg.is-clickable {
+  cursor: pointer;
+}
+
+.board-svg.is-clickable:focus-visible {
+  outline: 2px solid #b9821e;
+  outline-offset: 3px;
+  border-radius: 18px;
+}
+
+.board-ghost-layer {
+  will-change: opacity, transform;
+  transform-origin: 200px 112px;
+  animation: ghost-cut-dissolve calc(1180ms * var(--dur-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ghost-cut-dissolve {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  26% {
+    opacity: 0.96;
+    transform: scale(1);
+  }
+  68% {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+.board-produce.is-revealing {
+  will-change: opacity;
+  animation: produce-cut-reveal calc(980ms * var(--dur-scale, 1)) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes produce-cut-reveal {
+  0% {
+    opacity: 0.08;
+  }
+  24% {
+    opacity: 0.36;
+  }
+  58% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.board-kerf-brass {
+  stroke: #d4a84f;
+  stroke-width: 5.2;
+  stroke-linecap: round;
+  stroke-dashoffset: var(--kerf-len, 80);
+  opacity: 0;
+  pointer-events: none;
+  animation: kerf-brass-sweep calc(1040ms * var(--dur-scale, 1)) var(--ease-out) both;
+}
+
+@keyframes kerf-brass-sweep {
+  0% {
+    stroke-dashoffset: var(--kerf-len, 80);
+    opacity: 0;
+  }
+  16% {
+    opacity: 0.55;
+  }
+  68% {
+    stroke-dashoffset: 0;
+    opacity: 0.38;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+.board-ruler-text.is-brass {
+  fill: #f4d38c;
+  font-weight: 600;
+  font-size: 8px;
+}
+
+.board-grip-reticle {
+  transition: opacity 260ms var(--ease-out);
+}
+.cut-phase-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  background: #1c1917;
+  color: rgba(250, 246, 240, 0.48);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-top: 1px solid rgba(244, 211, 140, 0.1);
+}
+
+.cut-phase-strip .is-past {
+  color: rgba(244, 211, 140, 0.52);
+}
+
+.cut-phase-strip .is-live {
+  color: #f4d38c;
+  font-weight: 700;
+}
+
+.cut-phase-hint {
+  margin-left: auto;
+  color: rgba(250, 246, 240, 0.62);
+}
+
+@media (max-width: 520px) {
+  .cut-phase-hint {
+    display: none;
+  }
+}
+
+/* =================================================================
+   3D Tomato Pilot (Three.js WebGL inside Espresso-Walnut Jazz Frame)
+   ================================================================= */
+
+.tomato-3d-shell {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 400 / 264;
+  min-height: 240px;
+  background: #f4ede2;
+  overflow: hidden;
+  user-select: none;
+}
+
+.tomato-3d-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.tomato-3d-canvas:active {
+  cursor: grabbing;
+}
+
+.tomato-3d-canvas canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.tomato-3d-loading {
+  width: 100%;
+  aspect-ratio: 400 / 264;
+  display: grid;
+  place-items: center;
+  background: #f4ede2;
+  color: #5a4326;
+  font-size: 0.76rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.tomato-3d-hud-top {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.tomato-3d-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(28, 25, 23, 0.86);
+  border: 1px solid rgba(244, 211, 140, 0.32);
+  color: #faf6f0;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tomato-3d-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c84b31;
+}
+
+.tomato-3d-cams {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(28, 25, 23, 0.84);
+  border: 1px solid rgba(244, 211, 140, 0.24);
+  pointer-events: auto;
+}
+
+.tomato-3d-cam {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: rgba(250, 246, 240, 0.72);
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.tomato-3d-cam:hover {
+  color: #faf6f0;
+}
+
+.tomato-3d-cam.is-active {
+  background: #f4d38c;
+  color: #1c1917;
+  font-weight: 700;
+}
+
+.tomato-3d-hint {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(28, 25, 23, 0.68);
+  color: rgba(244, 211, 140, 0.78);
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  pointer-events: none;
 }

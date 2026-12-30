@@ -121,7 +121,15 @@ export function KnifeBasicsDrawer({
   const pct = done.size / SAFETY_STEPS.length;
 
   return (
-    <div className="basics-backdrop" role="dialog" aria-modal="true" aria-label="Module 0: Knife Handling & Safe Start">
+    <div
+      className="basics-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Module 0: Knife Handling & Safe Start"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="basics-sheet stage-enter">
         <header className="basics-head">
           <div>

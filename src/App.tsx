@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, Carrot, ChefHat, ClipboardCheck, GraduationCap, HeartHandshake, Home, Search, Sparkles, X } from 'lucide-react';
+import { BookOpen, Carrot, ChefHat, ClipboardCheck, GraduationCap, HeartHandshake, Home, Search, Utensils, X } from 'lucide-react';
 import type { AppMode, CuisineId, KitchenTimer, LearnerMode } from './types';
 import { DISHES } from './data/kutsinaData';
 import { HomeShowcase } from './components/HomeShowcase';
@@ -10,6 +10,8 @@ import { PrepAndQuiz } from './components/PrepAndQuiz';
 import { BubbleheadDock } from './components/BubbleheadDock';
 import { KnifeBasicsDrawer } from './components/KnifeBasics';
 import { useMagneticPill } from './hooks/useMagneticPill';
+import { useLiquidRipple } from './hooks/useLiquidRipple';
+import { useScrollDepth } from './hooks/useScrollDepth';
 
 const STORAGE_KEY = 'kutsina.checked.v1';
 const LENS_STORAGE_KEY = 'kutsina.learnerMode.v1';
@@ -23,10 +25,10 @@ const NAV: { id: AppMode; label: string; short: string; icon: typeof ChefHat }[]
   { id: 'prep', label: 'My Board', short: 'Board', icon: ClipboardCheck },
 ];
 
-const LENSES: { id: LearnerMode; label: string; icon: typeof Sparkles; hint: string }[] = [
-  { id: 'home', label: 'Home', icon: Sparkles, hint: 'Warm & encouraging' },
+const LENSES: { id: LearnerMode; label: string; icon: typeof Utensils; hint: string }[] = [
+  { id: 'home', label: 'Everyday', icon: Utensils, hint: 'Calm, everyday home cooking' },
   { id: 'student', label: 'Student', icon: GraduationCap, hint: 'Specs, mm grid & drill pace' },
-  { id: 'comfort', label: 'Comfort', icon: HeartHandshake, hint: 'Larger type & calm pace (55+)' },
+  { id: 'comfort', label: 'Comfort', icon: HeartHandshake, hint: 'High-contrast reading & calm pace (55+)' },
 ];
 
 function loadChecked(): Set<string> {
@@ -72,6 +74,8 @@ export default function App() {
   const topPill = useMagneticPill<HTMLElement>(mode);
   const bottomPill = useMagneticPill<HTMLElement>(mode);
   const lensPill = useMagneticPill<HTMLDivElement>(learnerMode);
+  useLiquidRipple();
+  useScrollDepth(mode);
 
   // Track directional delta whenever mode changes (even via buttons/portals/search)
   useEffect(() => {
@@ -241,6 +245,12 @@ export default function App() {
 
   return (
     <div className={`app${mode === 'home' ? ' is-home-view' : ''}`} data-learner-mode={learnerMode}>
+      <div className="atelier-backdrop" aria-hidden="true">
+        <span className="atelier-orb atelier-orb-brass" />
+        <span className="atelier-orb atelier-orb-chili" />
+        <span className="atelier-orb atelier-orb-sage" />
+        <span className="atelier-grain" />
+      </div>
       <header className={`topbar topbar-v2${mode === 'home' ? ' is-home-top' : ''}`}>
         <div className="topbar-left">
           <button

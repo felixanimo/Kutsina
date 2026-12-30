@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowRight,
@@ -6,18 +6,22 @@ import {
   BookOpen,
   Carrot,
   ChefHat,
-  ChevronDown,
   ClipboardCheck,
-  Clock,
   GraduationCap,
   HeartHandshake,
+  RotateCcw,
   ShieldCheck,
-  Sparkles,
+  Utensils,
 } from 'lucide-react';
-import type { AppMode, CuisineId, LearnerMode } from '../types';
-import { CUISINES, DISHES, KNIFE_CUTS, getCuisineMeta } from '../data/kutsinaData';
+import type { AppMode, CuisineId, CutPatternKey, IngredientShapeKey, LearnerMode } from '../types';
+import { CUISINES, DISHES, KNIFE_CUTS } from '../data/kutsinaData';
 import { CuttingBoardSVG } from './CuttingBoardSVG';
 import { sortedIngredients } from './DishStudio';
+
+const ProduceCut3D = lazy(() => import('./cut3d/ProduceCut3D'));
+import { PRODUCE_3D_SPECS, type Produce3DKind } from './cut3d/types';
+
+const INTRO_STORAGE_KEY = 'kutsina.introDone.v1';
 
 interface HomeShowcaseProps {
   learnerMode: LearnerMode;
@@ -30,92 +34,119 @@ interface HomeShowcaseProps {
   onTriggerDemoTimer: () => void;
 }
 
-const SECTION_IDS = [
-  { id: 'home-hero', label: 'Start' },
-  { id: 'home-spotlight', label: 'Spotlight' },
-  { id: 'home-philosophy', label: 'Built For' },
-  { id: 'home-cuisines', label: 'Cuisines' },
-  { id: 'home-arsenal', label: 'Arsenal' },
-  { id: 'home-portals', label: 'Explore' },
-] as const;
+interface IceSample {
+  id: Produce3DKind;
+  label: string;
+  shapeKey: IngredientShapeKey;
+  patternKey: CutPatternKey;
+  targetMm: string;
+  knife: string;
+  beforeCue: string;
+  afterCue: string;
+}
 
-const STORY_TABS = [
+const ICE_SAMPLES: IceSample[] = [
+  {
+    id: 'tomato',
+    label: 'Tomato',
+    shapeKey: 'tomato',
+    patternKey: 'wedges',
+    targetMm: '14–16 mm',
+    knife: 'Serrated Utility',
+    beforeCue: 'Step through all 6 safe wedge cuts',
+    afterCue: '6 clean wedges resting flat — blade parked safely.',
+  },
+  {
+    id: 'onion',
+    label: 'Red Onion',
+    shapeKey: 'onion',
+    patternKey: 'wedges',
+    targetMm: '22–26 mm',
+    knife: '8" Chef’s',
+    beforeCue: 'Step through root-intact wedging',
+    afterCue: 'Root intact — every violet ring stays locked.',
+  },
+  {
+    id: 'carrot',
+    label: 'Carrot',
+    shapeKey: 'carrot',
+    patternKey: 'bias',
+    targetMm: '18–22 mm',
+    knife: '8" Chef’s',
+    beforeCue: 'Shave flat base first — then 45° bias',
+    afterCue: 'Anti-roll flat shaved & 6 even bias chunks.',
+  },
+  {
+    id: 'daikon',
+    label: 'Daikon',
+    shapeKey: 'daikon',
+    patternKey: 'bias',
+    targetMm: '8–10 mm',
+    knife: 'Nakiri',
+    beforeCue: 'Split lengthwise flat-down, then half-moons',
+    afterCue: '6 translucent half-moons sorted cleanly.',
+  },
+];
+
+const STUDIO_NOTES = [
   {
     num: '01',
     id: 'home' as const,
-    tabLabel: 'Home Cooks',
-    eyebrow: 'Curious beginners · everyday kitchens',
-    headline: 'Stop guessing every slice.',
-    body: 'See why a root-intact onion stays whole in Sinigang, why thick radish bias never turns to mush, and follow calm step-by-step cuts that build instant kitchen confidence.',
-    cta: 'Use Home Cook Mode',
-    icon: Sparkles,
+    tabLabel: 'Everyday',
+    eyebrow: 'Home kitchens · calm cadence',
+    headline: 'Cook without second-guessing.',
+    body: 'Clear produce visuals and quiet prep order so weeknight knife work feels steady from the first cut.',
+    cta: 'Use Everyday Mode',
+    icon: Utensils,
   },
   {
     num: '02',
     id: 'student' as const,
-    tabLabel: 'Culinary Students',
-    eyebrow: 'Precision · bevels · mise en place',
-    headline: 'Train muscle memory with mm discipline.',
-    body: 'Switch on Student Mode to auto-lock the millimeter grid, speed up the drill cadence, and surface exact blade angles and ±2 mm exam practice bands across every classic cut.',
+    tabLabel: 'Student',
+    eyebrow: 'Millimeter grid · bevel discipline',
+    headline: 'Dial in classical uniformity.',
+    body: 'Locks the mm reference grid, brisk step cadence, and ±2 mm angle bands across all 26 cuts.',
     cta: 'Use Student Mode',
     icon: GraduationCap,
   },
   {
     num: '03',
     id: 'comfort' as const,
-    tabLabel: 'Comfort (55+)',
-    eyebrow: 'Accessibility-first · zero rush',
-    headline: 'New skills at a calm, readable pace.',
-    body: 'Bigger Fraunces & Jakarta typography, high-contrast cues, generous 50px tap targets, and a gentle 4.2-second step cadence designed so anyone can learn comfortably on phone or tablet.',
+    tabLabel: 'Comfort 55+',
+    eyebrow: 'High contrast · zero rush',
+    headline: 'Unhurried reading, zero layout jump.',
+    body: 'Deeper ink contrast, generous step copy, and a relaxed 4.2-second pace while keeping navigation rock-steady.',
     cta: 'Use Comfort Mode',
     icon: HeartHandshake,
   },
   {
     num: '04',
     id: 'bubble' as const,
-    tabLabel: 'Bubblehead Alerts',
-    eyebrow: 'Web-to-mobile · Messenger-style companion',
-    headline: 'Never miss a simmer while you prep.',
-    body: 'Pin waiting stages straight into the floating Bubblehead. Drag it to either edge — when time runs out, it pulses, chimes, and pops a speech notification right beside your thumb.',
-    cta: 'Test 5s Bubblehead Alert',
+    tabLabel: 'Bubblehead',
+    eyebrow: 'Floating timer companion',
+    headline: 'Hands on the board, eyes off the clock.',
+    body: 'Pin any simmer or rest stage into the draggable corner bubble. It chimes and pops beside your thumb when ready.',
+    cta: 'Test 5s Chime',
     icon: Bell,
   },
 ] as const;
 
-const PORTALS = [
-  {
-    mode: 'cook' as AppMode,
-    eyebrow: `${DISHES.length} Knife-First Dishes`,
-    title: 'Cook by Dish',
-    sub: 'Guided prep order & stovetop finish',
-    icon: ChefHat,
-    tone: 'cook',
-  },
-  {
-    mode: 'ingredient' as AppMode,
-    eyebrow: 'Cross-Cuisine Matrix',
-    title: 'Ingredients',
-    sub: 'One onion, four completely different cuts',
-    icon: Carrot,
-    tone: 'ingredient',
-  },
-  {
-    mode: 'library' as AppMode,
-    eyebrow: `${KNIFE_CUTS.length} Cuts · Easy to Hard`,
-    title: 'Techniques',
-    sub: 'Visual ladder, mm specs, and rhythm drills',
-    icon: BookOpen,
-    tone: 'library',
-  },
-  {
-    mode: 'prep' as AppMode,
-    eyebrow: 'Progress & Instinct',
-    title: 'My Board',
-    sub: 'Track active dishes & test your knife eye',
-    icon: ClipboardCheck,
-    tone: 'prep',
-  },
-] as const;
+function loadIntroDone(): boolean {
+  try {
+    return localStorage.getItem(INTRO_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveIntroDone(done: boolean) {
+  try {
+    if (done) localStorage.setItem(INTRO_STORAGE_KEY, '1');
+    else localStorage.removeItem(INTRO_STORAGE_KEY);
+  } catch {
+    /* session-only */
+  }
+}
 
 export function HomeShowcase({
   learnerMode,
@@ -127,391 +158,615 @@ export function HomeShowcase({
   onOpenBasics,
   onTriggerDemoTimer,
 }: HomeShowcaseProps) {
-  const [activeSec, setActiveSec] = useState<string>(SECTION_IDS[0].id);
-  const [storyIdx, setStoryIdx] = useState(0);
+  const [introDone, setIntroDone] = useState<boolean>(loadIntroDone);
+  const [iceSampleIdx, setIceSampleIdx] = useState(0);
+  const [iceStep, setIceStep] = useState<number>(0);
+  const [iceAutoPlay, setIceAutoPlay] = useState(false);
+  const [iceNonce, setIceNonce] = useState(0);
+  const [benchMode, setBenchMode] = useState<'cuisine' | 'cut'>('cuisine');
   const [cuisineIdx, setCuisineIdx] = useState(0);
   const [cutIdx, setCutIdx] = useState(0);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const [noteIdx, setNoteIdx] = useState(0);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const sliceTimerRef = useRef<number | null>(null);
 
   const featuredDish = useMemo(
     () => DISHES.find((d) => d.id === 'sinigang-na-baboy') ?? DISHES[0],
     []
   );
-  const spotlightGrid = useMemo(
-    () =>
-      ['tonkatsu-cabbage-slaw', 'french-onion-soup', 'pico-de-gallo', 'pad-thai']
-        .map((id) => DISHES.find((d) => d.id === id))
-        .filter((d): d is NonNullable<typeof d> => Boolean(d)),
-    []
-  );
-  const arsenalCuts = useMemo(() => KNIFE_CUTS.slice(0, 7), []);
 
-  const activeStory = STORY_TABS[storyIdx];
+  const arsenalCuts = useMemo(() => KNIFE_CUTS.slice(0, 7), []);
+  const activeSample = ICE_SAMPLES[iceSampleIdx];
   const activeCuisine = CUISINES[cuisineIdx];
   const activeCut = arsenalCuts[cutIdx];
-  const activeCuisineCount = useMemo(
-    () => DISHES.filter((d) => d.cuisine === activeCuisine.id).length,
+  const activeNote = STUDIO_NOTES[noteIdx];
+
+  const activeCuisineDishes = useMemo(
+    () => DISHES.filter((d) => d.cuisine === activeCuisine.id),
     [activeCuisine.id]
   );
-  const activeCuisineSample = useMemo(
-    () => DISHES.find((d) => d.cuisine === activeCuisine.id) ?? DISHES[0],
-    [activeCuisine.id]
-  );
+  const activeCuisineSample = activeCuisineDishes[0] ?? DISHES[0];
   const activeCuisineHero = useMemo(
     () => sortedIngredients(activeCuisineSample)[1] ?? sortedIngredients(activeCuisineSample)[0],
     [activeCuisineSample]
   );
+  const siblingCuisineDishes = useMemo(
+    () => activeCuisineDishes.slice(1, 4),
+    [activeCuisineDishes]
+  );
 
-  // Sync vertical dot rail with currently visible scroll-snap screen
+  // Clean up any pending mid-slice timer on unmount
   useEffect(() => {
-    const sections = SECTION_IDS.map((s) => document.getElementById(s.id)).filter(
-      (el): el is HTMLElement => Boolean(el)
-    );
-    if (!sections.length) return;
-    const obs = new IntersectionObserver(
-      (entries) => {
-        const best = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (best) setActiveSec(best.target.id);
-      },
-      { threshold: [0.35, 0.6, 0.85] }
-    );
-    sections.forEach((s) => obs.observe(s));
-    return () => obs.disconnect();
+    return () => {
+      if (sliceTimerRef.current !== null) window.clearTimeout(sliceTimerRef.current);
+    };
   }, []);
 
-  const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Quiet topbar brass scroll progress hairline (replaces floating left dot rail)
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const next = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      setScrollProgress(next);
+    };
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
+  const dismissIntro = (scrollToBench = false) => {
+    saveIntroDone(true);
+    setIntroDone(true);
+    if (scrollToBench) {
+      window.requestAnimationFrame(() => {
+        document.getElementById('home-bench')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
   };
 
-  const featuredHero = sortedIngredients(featuredDish)[2] ?? sortedIngredients(featuredDish)[0];
+  const active3DSpec = PRODUCE_3D_SPECS[activeSample.id];
+  const activeStageSpec = active3DSpec.stages[iceStep];
+
+  const stopAutoPlay = () => {
+    setIceAutoPlay(false);
+    if (sliceTimerRef.current !== null) {
+      window.clearTimeout(sliceTimerRef.current);
+      sliceTimerRef.current = null;
+    }
+  };
+
+  const replayIntro = () => {
+    stopAutoPlay();
+    saveIntroDone(false);
+    setIceStep(0);
+    setIntroDone(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const selectIceStage = (stageIdx: number) => {
+    stopAutoPlay();
+    setIceStep(Math.max(0, Math.min(5, stageIdx)));
+    setIceNonce((n) => n + 1);
+  };
+
+  // Sequential single-step advance (ZERO jump-skipping: 0 -> 1 -> 2 -> 3 -> 4 -> 5!)
+  const handleIceNext = () => {
+    stopAutoPlay();
+    if (iceStep >= 5) {
+      setIceStep(0);
+    } else {
+      setIceStep((s) => Math.min(5, s + 1));
+    }
+    setIceNonce((n) => n + 1);
+  };
+
+  const toggleIceAutoPlay = () => {
+    if (iceAutoPlay) {
+      stopAutoPlay();
+      return;
+    }
+    if (iceStep >= 5) setIceStep(0);
+    setIceNonce((n) => n + 1);
+    setIceAutoPlay(true);
+  };
+
+  // Calm auto-play timer walks every single stage sequentially (0 -> 1 -> 2 -> 3 -> 4 -> 5)
+  useEffect(() => {
+    if (!iceAutoPlay) return;
+    if (iceStep >= 5) {
+      setIceAutoPlay(false);
+      return;
+    }
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const waitMs = reduced ? 900 : Math.max(2100, active3DSpec.stages[iceStep].durationMs + 350);
+    sliceTimerRef.current = window.setTimeout(() => {
+      setIceStep((s) => Math.min(5, s + 1));
+      setIceNonce((n) => n + 1);
+    }, waitMs);
+    return () => {
+      if (sliceTimerRef.current !== null) {
+        window.clearTimeout(sliceTimerRef.current);
+        sliceTimerRef.current = null;
+      }
+    };
+  }, [iceAutoPlay, iceStep, active3DSpec]);
+
+  const pickIceSample = (idx: number) => {
+    stopAutoPlay();
+    setIceSampleIdx(idx);
+    setIceStep(0);
+    setIceNonce((n) => n + 1);
+  };
 
   return (
-    <div className="home-snap-shell" ref={rootRef}>
-      {/* Sleek vertical progress dot rail portaled to body so transforms never trap position:fixed */}
+    <div className="home-jazz-shell">
+      {/* Whisper-quiet 2px antique brass scroll hairline pinned under topbar */}
       {typeof document !== 'undefined' &&
         createPortal(
-          <nav className="home-dot-rail" aria-label="Homepage sections">
-            {SECTION_IDS.map((s, idx) => (
-              <button
-                key={s.id}
-                className={`home-dot${activeSec === s.id ? ' is-active' : ''}`}
-                onClick={() => scrollToSection(s.id)}
-                aria-label={`Jump to ${s.label}`}
-                title={s.label}
-              >
-                <span className="home-dot-pip" />
-                <span className="home-dot-label mono">
-                  {String(idx + 1).padStart(2, '0')} · {s.label}
-                </span>
-              </button>
-            ))}
-          </nav>,
+          <div className="home-scroll-hairline" aria-hidden="true">
+            <span
+              className="home-scroll-hairline-fill"
+              style={{ transform: `scaleX(${scrollProgress})` }}
+            />
+          </div>,
           document.body
         )}
 
-      {/* SCREEN 01 — Grand Hero (Where Winds Meet–inspired full viewport lock) */}
-      <section id="home-hero" className="home-screen home-hero">
-        <div className="home-hero-backdrop" aria-hidden="true">
-          <div className="home-hero-board">
-            <CuttingBoardSVG
-              compact
-              shapeKey="daikon"
-              patternKey="bias"
-              step={3}
-              targetMm="8–10 mm"
-              label="Hero backdrop diagram"
-            />
-          </div>
-          <div className="home-hero-board home-hero-board-right">
-            <CuttingBoardSVG
-              compact
-              shapeKey="tomato"
-              patternKey="wedges"
-              step={3}
-              targetMm="14–16 mm"
-              label="Hero backdrop diagram"
-            />
-          </div>
-        </div>
-
-        <div className="home-hero-inner">
-          <p className="home-eyebrow mono">Learn to Handle a Knife · Cook Knife-First Dishes</p>
-          <h1 className="home-display-title">
-            <span className="home-script">Master the blade</span>
-            <strong>KUTSINA</strong>
-          </h1>
-          <p className="home-hero-sub">
-            Start with safe grip and board control, then practice real knife skills by cooking <strong>{DISHES.length} dishes</strong> built around blade work — from first chop to stovetop finish.
-          </p>
-
-          <div className="home-hero-ctas">
-            <button className="home-cta-primary" onClick={() => onNavigate('cook')}>
-              <ChefHat size={18} aria-hidden="true" /> Practice by Cooking
-            </button>
-            <button className="home-cta-secondary" onClick={() => onNavigate('library')}>
-              <BookOpen size={17} aria-hidden="true" /> Browse Techniques
-            </button>
-            <button className="home-cta-secondary" onClick={onOpenBasics}>
-              <ShieldCheck size={17} aria-hidden="true" /> Module 0: Safety
-            </button>
-          </div>
-
-          <ul className="home-hero-metrics mono">
-            <li>{DISHES.length} Knife-First Dishes</li>
-            <li>{KNIFE_CUTS.length} Cuts (Easy → Hard)</li>
-            <li>{CUISINES.length} Cuisines</li>
-            <li>Bubblehead Timers</li>
-          </ul>
-        </div>
-
-        <button className="home-scroll-cue" onClick={() => scrollToSection('home-spotlight')}>
-          <span className="mono">Scroll down to explore</span>
-          <ChevronDown size={18} aria-hidden="true" />
-        </button>
-      </section>
-
-      {/* SCREEN 02 — Featured Dish Spotlight + 2×2 Preview Grid */}
-      <section id="home-spotlight" className="home-screen home-spotlight">
-        <div className="home-container">
-          <button className="home-spotlight-banner" onClick={() => onOpenDish(featuredDish.id)}>
-            <div className="home-spotlight-copy">
-              <span className="home-banner-pill mono">All {DISHES.length} Dishes · Intro → Prep → Cook</span>
-              <h2>{featuredDish.name}</h2>
-              <p>
-                Every dish now walks you from safe grip &amp; scaled ingredients through guided knife cuts, flavor story, and stovetop finish synced to Bubblehead timers.
-              </p>
-              <span className="home-inline-cta">
-                Open interactive guide <ArrowRight size={16} aria-hidden="true" />
-              </span>
-            </div>
-            <div className="home-spotlight-art">
-              <CuttingBoardSVG
-                compact
-                shapeKey={featuredHero.shapeKey}
-                patternKey={featuredHero.patternKey}
-                step={3}
-                targetMm={featuredHero.targetMm}
-                label={`${featuredDish.name} preview`}
-              />
-            </div>
-          </button>
-
-          <div className="home-section-head">
-            <span className="home-section-tab mono">Featured Prep Guides</span>
-            <button className="home-more-btn" onClick={() => onNavigate('cook')}>
-              More dishes <ArrowRight size={15} aria-hidden="true" />
-            </button>
-          </div>
-
-          <div className="home-spotlight-grid">
-            {spotlightGrid.map((d) => (
-              <button key={d.id} className="home-news-card" onClick={() => onOpenDish(d.id)}>
-                <div className="home-news-meta mono">
-                  <span className={`dot dot-${d.cuisine}`} aria-hidden="true" />
-                  <span>{getCuisineMeta(d.cuisine).name}</span>
-                  <span>·</span>
-                  <span><Clock size={12} aria-hidden="true" /> {d.prepMinutes}m</span>
-                </div>
-                <h3>{d.name}</h3>
-                <p>{d.localSubtitle}</p>
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* SCREEN 03 — Dark Editorial Philosophy + 01–04 Bottom Tabs */}
-      <section id="home-philosophy" className="home-screen home-dark home-philosophy">
-        <div className="home-container home-phil-inner">
-          <div className="home-phil-copy" key={activeStory.id}>
-            <p className="home-eyebrow mono">{activeStory.eyebrow}</p>
-            <h2>{activeStory.headline}</h2>
-            <p className="home-phil-body">{activeStory.body}</p>
-            <div className="home-phil-actions">
-              <button
-                className="home-cta-gold"
-                onClick={() => {
-                  if (activeStory.id === 'bubble') onTriggerDemoTimer();
-                  else onSelectLens(activeStory.id);
-                }}
-              >
-                <activeStory.icon size={16} aria-hidden="true" />
-                {activeStory.id !== 'bubble' && learnerMode === activeStory.id
-                  ? `${activeStory.tabLabel} Active`
-                  : activeStory.cta}
-              </button>
-              <button className="home-cta-ghost-dark" onClick={() => onNavigate('cook')}>
-                Browse dishes <ArrowRight size={15} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
-          <div className="home-phil-emblem" aria-hidden="true">
-            <div className="home-phil-ring">
-              <activeStory.icon size={64} strokeWidth={1.3} />
-              <span className="mono">{activeStory.num}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="home-story-tabs" role="tablist" aria-label="Who Kutsina is built for">
-          {STORY_TABS.map((t, i) => (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={storyIdx === i}
-              className={`home-story-tab${storyIdx === i ? ' is-active' : ''}`}
-              onClick={() => setStoryIdx(i)}
-            >
-              <span className="mono home-story-num">{t.num}</span>
-              <span className="home-story-name">{t.tabLabel}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* SCREEN 04 — Interactive 6-Cuisine Journey Route */}
-      <section id="home-cuisines" className="home-screen home-cuisines">
-        <div className="home-container home-cuisines-inner">
-          <div className="home-cuisines-grid" key={activeCuisine.id}>
-            <div className="home-cuisine-card">
-              <p className="home-eyebrow mono">
-                <span className={`dot dot-${activeCuisine.id}`} aria-hidden="true" />
-                Cuisine Journey · {activeCuisine.signatureBlade}
-              </p>
-              <h2>{activeCuisine.name} Knife Philosophy</h2>
-              <p className="home-cuisine-desc">{activeCuisine.knifePhilosophy}</p>
-              <button className="home-cta-primary" onClick={() => onOpenCuisine(activeCuisine.id)}>
-                Explore {activeCuisineCount} {activeCuisine.name} {activeCuisineCount === 1 ? 'dish' : 'dishes'} <ArrowRight size={16} aria-hidden="true" />
-              </button>
-            </div>
-
-            <button
-              className="home-cuisine-preview"
-              onClick={() => onOpenDish(activeCuisineSample.id)}
-              aria-label={`Open ${activeCuisineSample.name}`}
-            >
-              <div className="home-cuisine-preview-board">
-                <CuttingBoardSVG
-                  compact
-                  shapeKey={activeCuisineHero.shapeKey}
-                  patternKey={activeCuisineHero.patternKey}
-                  step={3}
-                  targetMm={activeCuisineHero.targetMm}
-                  label={`${activeCuisineSample.name} cut preview`}
-                />
-                <span className={`cuisine-badge badge-${activeCuisine.id}`}>
-                  Signature Dish
-                </span>
-              </div>
-              <div className="home-cuisine-preview-body">
-                <p className="mono home-cuisine-preview-meta">
-                  {activeCuisineSample.ingredients.length} cuts · {activeCuisineSample.prepMinutes} min · {activeCuisineSample.difficulty}
+      {/* BAND 01 — Quiet Jazz Opening Stage (Interactive Icebreaker on First Visit) */}
+      <section id="home-hero" className="jazz-band jazz-opening" data-scroll-zoom="hero">
+        <div className="jazz-container sz-stage">
+          {!introDone ? (
+            <div className="ice-stage">
+              <div className="ice-copy">
+                <p className="jazz-eyebrow mono">Kutsina · Knife Studio</p>
+                <h1 className="jazz-title">
+                  <span className="jazz-script">Hold the blade.</span>
+                  <strong>Feel the cut.</strong>
+                </h1>
+                <div className="jazz-rule" aria-hidden="true" />
+                <p className="ice-prompt">
+                  {iceStep === 5
+                    ? activeSample.afterCue
+                    : `${iceStep + 1}/6 · ${activeStageSpec.label} — ${activeStageSpec.cue}`}
                 </p>
-                <h3>{activeCuisineSample.name}</h3>
-                <p>{activeCuisineSample.localSubtitle}</p>
-                <span className="home-inline-cta-dark">
-                  Inspect dish <ArrowRight size={14} aria-hidden="true" />
-                </span>
+
+                <div className="ice-paths" role="group" aria-label="Choose your starting point">
+                  <button
+                    className={`ice-path-row${iceStep === 5 ? ' is-ready' : ''}`}
+                    onClick={() => {
+                      saveIntroDone(true);
+                      setIntroDone(true);
+                      onOpenBasics();
+                    }}
+                  >
+                    <span className="ice-path-main">
+                      <strong>Safe grip first</strong>
+                      <span className="mono">Module 0 · 2 min</span>
+                    </span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </button>
+
+                  <button
+                    className={`ice-path-row${iceStep === 5 ? ' is-ready' : ''}`}
+                    onClick={() => {
+                      saveIntroDone(true);
+                      setIntroDone(true);
+                      onOpenDish(featuredDish.id);
+                    }}
+                  >
+                    <span className="ice-path-main">
+                      <strong>Cook tonight</strong>
+                      <span className="mono">{featuredDish.name} · {featuredDish.ingredients.length} cuts</span>
+                    </span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </button>
+
+                  <button
+                    className={`ice-path-row${iceStep === 5 ? ' is-ready' : ''}`}
+                    onClick={() => dismissIntro(true)}
+                  >
+                    <span className="ice-path-main">
+                      <strong>Explore the bench</strong>
+                      <span className="mono">{DISHES.length} dishes · {KNIFE_CUTS.length} cuts</span>
+                    </span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="ice-foot">
+                  <button className="jazz-text-link mono" onClick={() => dismissIntro(false)}>
+                    Skip intro
+                  </button>
+                </div>
               </div>
-            </button>
-          </div>
-        </div>
 
-        <div className="home-route-wrap">
-          <div className="home-route-line" aria-hidden="true" />
-          <div className="home-route-nodes" role="tablist" aria-label="Cuisine journey stops">
-            {CUISINES.map((c, i) => (
-              <button
-                key={c.id}
-                role="tab"
-                aria-selected={cuisineIdx === i}
-                className={`home-route-node${cuisineIdx === i ? ' is-active' : ''}`}
-                onClick={() => setCuisineIdx(i)}
-              >
-                <span className="home-route-dot-shell" aria-hidden="true">
-                  <span className={`home-route-dot dot-${c.id}`} />
-                </span>
-                <span className="home-route-label">{c.name}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
+              <div className="ice-board-col">
+                <div className="ice-3d-frame">
+                  <Suspense fallback={<div className="tomato-3d-loading mono">Loading 3D studio…</div>}>
+                    <ProduceCut3D
+                      kind={activeSample.id}
+                      step={iceStep}
+                      totalSteps={6}
+                      speed="normal"
+                      showZones
+                      showStageBar
+                      animNonce={iceNonce}
+                      onStageChange={selectIceStage}
+                      onCanvasClick={handleIceNext}
+                    />
+                  </Suspense>
+                  <div className="ice-3d-controls">
+                    <span className="ice-board-cue mono" style={{ marginTop: 0 }}>
+                      <span className={`ice-cue-dot${iceStep === 5 ? ' is-done' : ''}`} aria-hidden="true" />
+                      <span>
+                        {iceStep + 1}/6 · {activeStageSpec.label}
+                      </span>
+                    </span>
+                    <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="toggle-btn"
+                        style={{ padding: '6px 11px', fontSize: '0.74rem' }}
+                        onClick={toggleIceAutoPlay}
+                      >
+                        {iceAutoPlay ? 'Pause' : iceStep >= 5 ? 'Replay all' : 'Auto-play'}
+                      </button>
+                      <button
+                        type="button"
+                        className="home-cta-primary"
+                        style={{ padding: '7px 14px', fontSize: '0.78rem' }}
+                        onClick={handleIceNext}
+                      >
+                        {iceStep >= 5 ? 'Reset' : `Next cut (${iceStep + 2}/6)`}
+                      </button>
+                    </div>
+                  </div>
+                </div>
 
-      {/* SCREEN 05 — Knife & Technique Arsenal Selector */}
-      <section id="home-arsenal" className="home-screen home-dark home-arsenal">
-        <div className="home-container home-arsenal-main" key={activeCut.id}>
-          <div className="home-arsenal-copy">
-            <p className="home-eyebrow mono">
-              Technique Arsenal · {activeCut.targetMm} · {activeCut.bladeAngleDeg}° bevel
-            </p>
-            <h2>{activeCut.name}</h2>
-            <p className="home-arsenal-desc">{activeCut.whyItMatters}</p>
-            <div className="home-arsenal-specs mono">
-              <span>{activeCut.recommendedKnife}</span>
-              <span>·</span>
-              <span>{activeCut.motion}</span>
+                <div className="ice-sample-tabs" role="tablist" aria-label="Try another ingredient">
+                  {ICE_SAMPLES.map((s, i) => (
+                    <button
+                      key={s.id}
+                      role="tab"
+                      aria-selected={iceSampleIdx === i}
+                      className={`ice-sample-tab mono${iceSampleIdx === i ? ' is-active' : ''}`}
+                      onClick={() => pickIceSample(i)}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
-            <button className="home-cta-gold" onClick={() => onOpenCut(activeCut.id)}>
-              Practice {activeCut.name} <ArrowRight size={16} aria-hidden="true" />
-            </button>
-          </div>
+          ) : (
+            <div className="jazz-hero-returning">
+              <div className="jazz-hero-copy">
+                <p className="jazz-eyebrow mono">Knife-first cooking</p>
+                <h1 className="jazz-title">
+                  <span className="jazz-script">Master the blade</span>
+                  <strong>KUTSINA</strong>
+                </h1>
+                <div className="jazz-rule" aria-hidden="true" />
+                <p className="jazz-hero-lead">
+                  Calm grip mechanics paired with {DISHES.length} dishes built around real cuts.
+                </p>
 
-          <div className="home-arsenal-preview">
-            <CuttingBoardSVG
-              compact
-              shapeKey={activeCut.demoShapeKey}
-              patternKey={activeCut.patternKey}
-              step={3}
-              targetMm={activeCut.targetMm}
-              bladeAngleDeg={activeCut.bladeAngleDeg}
-              label={`${activeCut.name} cut diagram`}
-            />
-          </div>
-        </div>
+                <div className="jazz-hero-actions">
+                  <button className="home-cta-primary" onClick={() => onNavigate('cook')}>
+                    <ChefHat size={17} aria-hidden="true" /> Practice by Cooking
+                  </button>
+                  <button className="home-cta-secondary" onClick={onOpenBasics}>
+                    <ShieldCheck size={16} aria-hidden="true" /> Safe Grip
+                  </button>
+                </div>
 
-        <div className="home-arsenal-strip" role="tablist" aria-label="Select knife technique">
-          {arsenalCuts.map((c, i) => (
-            <button
-              key={c.id}
-              role="tab"
-              aria-selected={cutIdx === i}
-              className={`home-arsenal-tile${cutIdx === i ? ' is-active' : ''}`}
-              onClick={() => setCutIdx(i)}
-            >
-              <span className="mono">{c.targetMm}</span>
-              <strong>{c.name}</strong>
-            </button>
-          ))}
+                <div className="jazz-hero-meta mono">
+                  <span>{DISHES.length} dishes</span>
+                  <span>·</span>
+                  <span>{KNIFE_CUTS.length} cuts</span>
+                  <span>·</span>
+                  <span>{CUISINES.length} cuisines</span>
+                  <span>·</span>
+                  <button className="jazz-text-link mono" onClick={replayIntro}>
+                    <RotateCcw size={12} aria-hidden="true" /> Replay intro
+                  </button>
+                </div>
+              </div>
+
+              <div className="ice-3d-frame">
+                <Suspense fallback={<div className="tomato-3d-loading mono">Loading 3D studio…</div>}>
+                  <ProduceCut3D
+                    kind={activeSample.id}
+                    step={iceStep}
+                    totalSteps={6}
+                    speed="normal"
+                    showZones
+                    showStageBar
+                    animNonce={iceNonce}
+                    onStageChange={selectIceStage}
+                    onCanvasClick={handleIceNext}
+                  />
+                </Suspense>
+                <div className="ice-3d-controls">
+                  <div>
+                    <p className="mono" style={{ margin: 0, fontSize: '0.68rem', color: 'rgba(244,211,140,0.88)', letterSpacing: '0.09em', textTransform: 'uppercase' }}>
+                      {iceStep + 1}/6 · {activeStageSpec.label}
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                    <button
+                      type="button"
+                      className="toggle-btn"
+                      style={{ padding: '6px 10px', fontSize: '0.72rem' }}
+                      onClick={toggleIceAutoPlay}
+                    >
+                      {iceAutoPlay ? 'Pause' : 'Play all'}
+                    </button>
+                    <button
+                      type="button"
+                      className="toggle-btn"
+                      style={{ padding: '6px 10px', fontSize: '0.72rem' }}
+                      onClick={handleIceNext}
+                    >
+                      {iceStep >= 5 ? 'Reset' : 'Next'}
+                    </button>
+                    <button
+                      type="button"
+                      className="home-cta-primary"
+                      style={{ padding: '6px 12px', fontSize: '0.74rem' }}
+                      onClick={() => onOpenDish(featuredDish.id)}
+                    >
+                      Cook <ArrowRight size={13} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* SCREEN 06 — 4-Column Vertical Split Feature Portals */}
-      <section id="home-portals" className="home-screen home-portals">
-        <div className="home-portal-grid">
-          {PORTALS.map((p) => (
-            <button
-              key={p.mode}
-              className={`home-portal-col portal-${p.tone}`}
-              onClick={() => onNavigate(p.mode)}
-            >
-              <div className="home-portal-content">
-                <span className="home-portal-icon">
-                  <p.icon size={28} strokeWidth={1.6} aria-hidden="true" />
-                </span>
-                <p className="mono home-portal-eyebrow">{p.eyebrow}</p>
-                <h2>{p.title}</h2>
-                <p className="home-portal-sub">{p.sub}</p>
-                <span className="home-portal-cta mono">
-                  Open <ArrowRight size={14} aria-hidden="true" />
-                </span>
+      {/* BAND 02 — Tonight's Bench (Unified Cuisine Journey + Knife Cut Switcher) */}
+      <section id="home-bench" className="jazz-band jazz-bench" data-scroll-zoom="band">
+        <div className="jazz-container sz-stage">
+          <header className="jazz-bench-head">
+            <div>
+              <p className="jazz-eyebrow mono">Tonight&apos;s Bench</p>
+              <h2 className="jazz-section-title">
+                {benchMode === 'cuisine' ? 'Seven knife traditions.' : 'Cut by cut, easy to exact.'}
+              </h2>
+            </div>
+
+            <div className="jazz-bench-controls">
+              <div className="jazz-seg" role="tablist" aria-label="Explore bench view">
+                <button
+                  role="tab"
+                  aria-selected={benchMode === 'cuisine'}
+                  className={`jazz-seg-btn${benchMode === 'cuisine' ? ' is-active' : ''}`}
+                  onClick={() => setBenchMode('cuisine')}
+                >
+                  By Cuisine
+                </button>
+                <button
+                  role="tab"
+                  aria-selected={benchMode === 'cut'}
+                  className={`jazz-seg-btn${benchMode === 'cut' ? ' is-active' : ''}`}
+                  onClick={() => setBenchMode('cut')}
+                >
+                  By Knife Cut
+                </button>
               </div>
+              <button
+                className="jazz-text-link mono"
+                onClick={() => onNavigate(benchMode === 'cuisine' ? 'cook' : 'library')}
+              >
+                {benchMode === 'cuisine' ? `All ${DISHES.length} dishes` : `All ${KNIFE_CUTS.length} cuts`}{' '}
+                <ArrowRight size={13} aria-hidden="true" />
+              </button>
+            </div>
+          </header>
+
+          {benchMode === 'cuisine' ? (
+            <div className="jazz-bench-body" key={`c-${activeCuisine.id}`}>
+              <div className="home-route-wrap jazz-route-wrap">
+                <div className="home-route-line" aria-hidden="true" />
+                <div className="home-route-nodes" role="tablist" aria-label="Select cuisine">
+                  {CUISINES.map((c, i) => (
+                    <button
+                      key={c.id}
+                      role="tab"
+                      aria-selected={cuisineIdx === i}
+                      className={`home-route-node${cuisineIdx === i ? ' is-active' : ''}`}
+                      onClick={() => setCuisineIdx(i)}
+                    >
+                      <span className="home-route-dot-shell" aria-hidden="true">
+                        <span className={`home-route-dot dot-${c.id}`} />
+                      </span>
+                      <span className="home-route-label">{c.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="jazz-split-grid">
+                <div className="jazz-editorial-panel">
+                  <p className="jazz-eyebrow mono">
+                    <span className={`dot dot-${activeCuisine.id}`} aria-hidden="true" />
+                    {activeCuisine.signatureBlade}
+                  </p>
+                  <h3>{activeCuisine.name} Philosophy</h3>
+                  <p className="jazz-panel-copy">{activeCuisine.knifePhilosophy}</p>
+
+                  {siblingCuisineDishes.length > 0 && (
+                    <ul className="jazz-dish-list" aria-label={`More ${activeCuisine.name} dishes`}>
+                      {siblingCuisineDishes.map((d) => (
+                        <li key={d.id}>
+                          <button className="jazz-dish-row" onClick={() => onOpenDish(d.id)}>
+                            <span>{d.name}</span>
+                            <span className="mono">{d.prepMinutes}m · {d.ingredients.length} cuts</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <button className="home-cta-primary" onClick={() => onOpenCuisine(activeCuisine.id)}>
+                    Explore {activeCuisineDishes.length} {activeCuisine.name}{' '}
+                    {activeCuisineDishes.length === 1 ? 'dish' : 'dishes'} <ArrowRight size={16} aria-hidden="true" />
+                  </button>
+                </div>
+
+                <button
+                  className="home-cuisine-preview"
+                  onClick={() => onOpenDish(activeCuisineSample.id)}
+                  aria-label={`Open ${activeCuisineSample.name}`}
+                >
+                  <div className="home-cuisine-preview-board">
+                    <CuttingBoardSVG
+                      compact
+                      shapeKey={activeCuisineHero.shapeKey}
+                      patternKey={activeCuisineHero.patternKey}
+                      step={3}
+                      targetMm={activeCuisineHero.targetMm}
+                      label={`${activeCuisineSample.name} cut preview`}
+                    />
+                    <span className={`cuisine-badge badge-${activeCuisine.id}`}>Signature</span>
+                  </div>
+                  <div className="home-cuisine-preview-body">
+                    <p className="mono home-cuisine-preview-meta">
+                      {activeCuisineSample.prepMinutes} min · {activeCuisineSample.ingredients.length} cuts · {activeCuisineSample.difficulty}
+                    </p>
+                    <h3>{activeCuisineSample.name}</h3>
+                    <p>{activeCuisineSample.localSubtitle}</p>
+                  </div>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="jazz-bench-body" key={`k-${activeCut.id}`}>
+              <div className="jazz-cut-strip" role="tablist" aria-label="Select knife cut">
+                {arsenalCuts.map((c, i) => (
+                  <button
+                    key={c.id}
+                    role="tab"
+                    aria-selected={cutIdx === i}
+                    className={`jazz-cut-tile${cutIdx === i ? ' is-active' : ''}`}
+                    onClick={() => setCutIdx(i)}
+                  >
+                    <span className="mono">{c.targetMm}</span>
+                    <strong>{c.name}</strong>
+                  </button>
+                ))}
+              </div>
+
+              <div className="jazz-split-grid">
+                <div className="jazz-editorial-panel">
+                  <p className="jazz-eyebrow mono">
+                    {activeCut.targetMm} · {activeCut.bladeAngleDeg}° bevel · {activeCut.motion}
+                  </p>
+                  <h3>{activeCut.name}</h3>
+                  <p className="jazz-panel-copy">{activeCut.whyItMatters}</p>
+                  <p className="jazz-blade-note mono">{activeCut.recommendedKnife}</p>
+                  <button className="home-cta-primary" onClick={() => onOpenCut(activeCut.id)}>
+                    Practice {activeCut.name} <ArrowRight size={16} aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="jazz-cut-stage">
+                  <CuttingBoardSVG
+                    compact
+                    shapeKey={activeCut.demoShapeKey}
+                    patternKey={activeCut.patternKey}
+                    step={3}
+                    targetMm={activeCut.targetMm}
+                    bladeAngleDeg={activeCut.bladeAngleDeg}
+                    label={`${activeCut.name} cut diagram`}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* BAND 03 — Late-Night Studio Notes (Dark Walnut Jazz Band + Quiet Feature Rail) */}
+      <section id="home-studio" className="jazz-band home-dark jazz-studio" data-scroll-zoom="band">
+        <div className="jazz-container sz-stage">
+          <div className="jazz-studio-grid">
+            <div className="jazz-studio-copy" key={activeNote.id}>
+              <p className="jazz-eyebrow mono">{activeNote.eyebrow}</p>
+              <h2>{activeNote.headline}</h2>
+              <p className="jazz-studio-body">{activeNote.body}</p>
+              <div className="jazz-studio-actions">
+                <button
+                  className="home-cta-gold"
+                  onClick={() => {
+                    if (activeNote.id === 'bubble') onTriggerDemoTimer();
+                    else onSelectLens(activeNote.id);
+                  }}
+                >
+                  <activeNote.icon size={15} aria-hidden="true" />
+                  {activeNote.id !== 'bubble' && learnerMode === activeNote.id
+                    ? `${activeNote.tabLabel} Active`
+                    : activeNote.cta}
+                </button>
+              </div>
+            </div>
+
+            <div className="jazz-note-tabs" role="tablist" aria-label="Studio modes">
+              {STUDIO_NOTES.map((t, i) => (
+                <button
+                  key={t.id}
+                  role="tab"
+                  aria-selected={noteIdx === i}
+                  className={`jazz-note-tab${noteIdx === i ? ' is-active' : ''}`}
+                  onClick={() => setNoteIdx(i)}
+                >
+                  <span className="mono jazz-note-num">{t.num}</span>
+                  <span>{t.tabLabel}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <nav className="jazz-studio-rail" aria-label="Quick studio access">
+            <button onClick={() => onNavigate('cook')}>
+              <ChefHat size={15} aria-hidden="true" />
+              <span>Cook ({DISHES.length})</span>
             </button>
-          ))}
+            <button onClick={() => onNavigate('ingredient')}>
+              <Carrot size={15} aria-hidden="true" />
+              <span>Ingredients Matrix</span>
+            </button>
+            <button onClick={() => onNavigate('library')}>
+              <BookOpen size={15} aria-hidden="true" />
+              <span>Techniques ({KNIFE_CUTS.length})</span>
+            </button>
+            <button onClick={() => onNavigate('prep')}>
+              <ClipboardCheck size={15} aria-hidden="true" />
+              <span>My Board &amp; Quiz</span>
+            </button>
+            <button onClick={onOpenBasics}>
+              <ShieldCheck size={15} aria-hidden="true" />
+              <span>Module 0: Safety</span>
+            </button>
+            <button onClick={replayIntro}>
+              <RotateCcw size={15} aria-hidden="true" />
+              <span>Replay Intro</span>
+            </button>
+          </nav>
         </div>
       </section>
     </div>

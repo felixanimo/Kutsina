@@ -111,7 +111,7 @@ export function CutLibrary({
           {sortedAll.length} cuts, <em>easiest to hardest</em>.
         </h1>
         <p className="hero-lede">
-          Start with forgiving wedges and crush prep, then climb step by step toward razor-clean brunoise and fine julienne.
+          Forgiving wedges and crush prep first — fine brunoise and julienne last.
         </p>
       </section>
 
