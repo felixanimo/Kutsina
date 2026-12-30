@@ -1,0 +1,12 @@
+{
+  "name": "kutsina-agents",
+  "displayName": "Kutsina Agents (jj-cook & jj-web)",
+  "description": "Shareable workspace plugin containing the specialist subagents (jj-cook and jj-web) and skills used to design and build Kutsina's culinary knife-skills platform and dynamic cutting-board visuals.",
+  "version": "1.0.0",
+  "repository": "https://github.com/felixanimo/Kutsina",
+  "suggestedPrompts": [
+    "Ask jj-cook to add a new Filipino dish with authentic knife cuts and dynamic board steps",
+    "Ask jj-web to audit Kutsina's mobile responsiveness and micro-interactions",
+    "Ask jj-cook to design a dynamic cutting-board diagram for a new vegetable cut"
+  ]
+}
