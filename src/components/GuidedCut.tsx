@@ -4,7 +4,7 @@ import type { CutPatternKey, CutStep, IngredientShapeKey, LearnerMode } from '..
 import { CuttingBoardSVG, parseMm, sizeAnalogy } from './CuttingBoardSVG';
 
 const ProduceCut3D = lazy(() => import('./cut3d/ProduceCut3D'));
-import { PRODUCE_3D_SPECS, SHAPE_TO_3D_KIND } from './cut3d/types';
+import { PRODUCE_3D_SPECS, SHAPE_TO_3D_KIND, TOTAL_STAGES } from './cut3d/types';
 
 interface GuidedCutProps {
   shapeKey: IngredientShapeKey;
@@ -172,7 +172,7 @@ export function GuidedCut({
             <ProduceCut3D
               kind={kind3d}
               step={stage3d}
-              totalSteps={6}
+              totalSteps={TOTAL_STAGES}
               spread={spread}
               speed={slowMo ? 'slow' : 'normal'}
               leftHanded={leftHanded}
@@ -186,8 +186,8 @@ export function GuidedCut({
               }}
               onCanvasClick={() => {
                 setPlaying(false);
-                if (stage3d < 5) {
-                  setStage3d((s) => Math.min(5, s + 1));
+                if (stage3d < TOTAL_STAGES - 1) {
+                  setStage3d((s) => Math.min(TOTAL_STAGES - 1, s + 1));
                   setAnimNonce((n) => n + 1);
                 } else {
                   setStage3d(0);

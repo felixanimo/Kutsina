@@ -46,12 +46,15 @@ function spawnRipple(el: HTMLElement, shape: RippleShape, clientX: number, clien
   if (rect.width <= 0 || rect.height <= 0) return;
 
   // Ensure clipping host matches the element's exact border-radius without touching layout
+  if (!el.hasAttribute('data-lg-ripple-host')) {
+    el.setAttribute('data-lg-ripple-host', shape);
+  }
   let layer = el.querySelector<HTMLSpanElement>(':scope > .lg-ripple-layer');
   if (!layer) {
     layer = document.createElement('span');
     layer.className = `lg-ripple-layer lg-ripple-${shape}`;
     layer.setAttribute('aria-hidden', 'true');
-    el.appendChild(layer);
+    el.prepend(layer);
   }
 
   // Circle ripples ALWAYS stay strictly centered inside 50% radius

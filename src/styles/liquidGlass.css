@@ -522,11 +522,22 @@ body {
 }
 
 .home-route-line {
-  background: linear-gradient(90deg, rgba(185, 130, 30, 0.25), rgba(200, 75, 49, 0.35), rgba(53, 94, 71, 0.3)) !important;
+  background: linear-gradient(90deg, rgba(185, 130, 30, 0.32), rgba(200, 75, 49, 0.42), rgba(53, 94, 71, 0.36)) !important;
   height: 2px !important;
-  top: 34px !important;
-  opacity: 0.72 !important;
+  top: 37px !important;
+  opacity: 0.78 !important;
   border-radius: 999px;
+  z-index: 0 !important;
+}
+@media (max-width: 640px) {
+  .home-route-line { top: 31px !important; }
+}
+.home-jazz-shell {
+  overflow-x: clip;
+}
+.home-route-nodes {
+  position: relative;
+  z-index: 1;
 }
 
 .home-route-node {
@@ -642,8 +653,8 @@ body {
 .tomato-3d-canvas-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 10;
-  min-height: 240px;
+  aspect-ratio: 16 / 9.2;
+  min-height: 250px;
 }
 
 .produce-3d-topbar,
@@ -809,13 +820,28 @@ body {
    SHAPE-MATCHED LIGHT LIQUID-GLASS RIPPLE ENGINE & SPECULAR SHEEN
    Visible warm antique-brass / espresso wave (never invisible white!)
    --------------------------------------------------------------------- */
+[data-lg-ripple-host] {
+  isolation: isolate;
+}
+[data-lg-ripple-host]:not(.bubble-head) {
+  position: relative;
+}
+[data-lg-ripple-host] > :not(.lg-ripple-layer) {
+  position: relative;
+  z-index: 2;
+}
+[data-lg-ripple-host] > .cuisine-badge,
+[data-lg-ripple-host] > .quiz-mark {
+  position: absolute;
+  z-index: 3;
+}
 .lg-ripple-layer {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   overflow: hidden;
   pointer-events: none;
-  z-index: 4;
+  z-index: 0 !important;
 }
 
 .lg-ripple-wave {
@@ -986,7 +1012,7 @@ body {
 /* 6-Stage Interactive Cut Stepper + Safety Footer */
 .produce-3d-stages {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 5px;
   padding: 7px 12px;
   background: #231c16;
@@ -994,15 +1020,34 @@ body {
 }
 
 .produce-3d-stage-pill {
-  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 2px 5px;
   border-radius: 999px;
   border: 1px solid rgba(244, 211, 140, 0.24);
   background: rgba(255, 248, 232, 0.06);
-  color: rgba(250, 246, 240, 0.78);
-  font-size: 0.72rem;
+  color: rgba(250, 246, 240, 0.84);
+  font-size: 0.64rem;
   font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
   cursor: pointer;
   transition: transform 160ms var(--lg-ease), background-color 160ms var(--lg-ease), border-color 160ms var(--lg-ease);
+}
+.produce-3d-stage-pill .stage-num-chip {
+  opacity: 0.76;
+}
+.produce-3d-stage-pill.is-active .stage-num-chip {
+  opacity: 1;
+}
+@media (max-width: 680px) {
+  .produce-3d-stage-pill .stage-short-lbl {
+    display: none;
+  }
 }
 
 .produce-3d-stage-pill:hover {

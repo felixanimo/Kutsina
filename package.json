@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "audit:3d": "esbuild scripts/audit-cut3d.ts --bundle --platform=node --format=esm --outfile=.vite-tmp/audit-cut3d.mjs && node .vite-tmp/audit-cut3d.mjs"
   },
   "dependencies": {
     "@types/three": "^0.188.0",

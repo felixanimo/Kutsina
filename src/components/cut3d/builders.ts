@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { makeDamascusRoughnessTexture, makeTsuchimeBumpTexture } from './textures';
 
 export interface Vec3 {
   x: number;
@@ -14,7 +15,7 @@ export const smooth = (t: number) => {
 export const easeOut = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** Guaranteed outward-winding triangle emitter (zero inside-out black cut faces). */
+/** Guaranteed finite-guarded outward-winding triangle emitter (zero black/inside-out cut faces). */
 export function pushCheckedTri(
   pos: number[],
   uv: number[],
@@ -26,6 +27,13 @@ export function pushCheckedTri(
   uvc: [number, number],
   outwardHint: Vec3,
 ): void {
+  if (
+    !Number.isFinite(a.x) || !Number.isFinite(a.y) || !Number.isFinite(a.z) ||
+    !Number.isFinite(b.x) || !Number.isFinite(b.y) || !Number.isFinite(b.z) ||
+    !Number.isFinite(c.x) || !Number.isFinite(c.y) || !Number.isFinite(c.z)
+  ) {
+    return;
+  }
   const ux = b.x - a.x;
   const uy = b.y - a.y;
   const uz = b.z - a.z;
@@ -45,33 +53,29 @@ export function pushCheckedTri(
   }
 }
 
-export function computeFlushY(obj: THREE.Object3D, rx: number, ry: number, rz: number): number {
-  const prevPos = obj.position.clone();
-  const prevQuat = obj.quaternion.clone();
-  obj.position.set(0, 0, 0);
-  obj.rotation.set(rx, ry, rz);
-  obj.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(obj);
-  obj.position.copy(prevPos);
-  obj.quaternion.copy(prevQuat);
-  obj.updateMatrixWorld(true);
-  return Number.isFinite(box.min.y) ? -box.min.y : 0;
+export function computeSignedVolume(geometry: THREE.BufferGeometry): number {
+  const pos = geometry.getAttribute('position');
+  if (!pos) return 0;
+  const idx = geometry.getIndex();
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  const cb = new THREE.Vector3();
+  let vol = 0;
+  const triCount = idx ? idx.count / 3 : pos.count / 3;
+  for (let t = 0; t < triCount; t++) {
+    const i0 = idx ? idx.getX(t * 3) : t * 3;
+    const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+    const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+    a.fromBufferAttribute(pos, i0);
+    b.fromBufferAttribute(pos, i1);
+    c.fromBufferAttribute(pos, i2);
+    vol += a.dot(cb.crossVectors(b, c)) / 6;
+  }
+  return vol;
 }
 
-export function computeFlushYQuat(obj: THREE.Object3D, q: THREE.Quaternion): number {
-  const prevPos = obj.position.clone();
-  const prevQuat = obj.quaternion.clone();
-  obj.position.set(0, 0, 0);
-  obj.quaternion.copy(q);
-  obj.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(obj);
-  obj.position.copy(prevPos);
-  obj.quaternion.copy(prevQuat);
-  obj.updateMatrixWorld(true);
-  return Number.isFinite(box.min.y) ? -box.min.y : 0;
-}
-
-/** Exact quaternion seating flat cut face theta0 dead-flat on y=0 with cut face theta1 tilted up 60°. */
+/** Exact quaternion seating cut face theta0 dead-flat on support plane with theta1 tilted up 60°. */
 export function buildWedgeFlatQuat(theta0: number, yawOnBoard: number): THREE.Quaternion {
   const qSpin = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -theta0);
   const qTip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
@@ -90,23 +94,27 @@ function makeMesh(pos: number[], uv: number[], mat: THREE.Material): THREE.Mesh 
   return m;
 }
 
+/* ---------------------------------------------------------------------
+   6 SCULPTED WATERTIGHT PRODUCE BUILDERS (Zero Primitive Slop)
+   --------------------------------------------------------------------- */
+
 function buildRadialWedge(
   theta0: number,
   theta1: number,
   profileFn: (t: number) => { r: number; y: number },
-  lobeFn: (th: number) => number,
+  lobeFn: (th: number, t: number) => number,
   skinMat: THREE.Material,
   fleshMat: THREE.Material,
 ): THREE.Group {
-  const vSeg = 20;
-  const hSeg = 12;
+  const vSeg = 24;
+  const hSeg = 14;
   const skinPos: number[] = [];
   const skinUv: number[] = [];
   const fleshPos: number[] = [];
   const fleshUv: number[] = [];
   const pt = (t: number, th: number): Vec3 => {
     const p = profileFn(t);
-    const rr = p.r * lobeFn(th);
+    const rr = p.r * lobeFn(th, t);
     return { x: rr * Math.sin(th), y: p.y, z: rr * Math.cos(th) };
   };
   for (let i = 0; i < vSeg; i++) {
@@ -120,7 +128,7 @@ function buildRadialWedge(
       const p11 = pt(t1, a1);
       const p01 = pt(t0, a1);
       const am = (a0 + a1) * 0.5;
-      const hint = { x: Math.sin(am), y: (p00.y + p11.y) * 0.5 - 0.62, z: Math.cos(am) };
+      const hint = { x: Math.sin(am), y: (p00.y + p11.y) * 0.5 - 0.52, z: Math.cos(am) };
       pushCheckedTri(skinPos, skinUv, p00, p10, p11, [a0 / (Math.PI * 2), t0], [a0 / (Math.PI * 2), t1], [a1 / (Math.PI * 2), t1], hint);
       pushCheckedTri(skinPos, skinUv, p00, p11, p01, [a0 / (Math.PI * 2), t0], [a1 / (Math.PI * 2), t1], [a1 / (Math.PI * 2), t0], hint);
     }
@@ -151,39 +159,64 @@ export function buildTomatoWedge(th0: number, th1: number, skinMat: THREE.Materi
   const profile = (t: number) => {
     const u = Math.max(0.0001, Math.min(0.9999, t));
     const phi = -Math.PI / 2 + u * Math.PI;
-    const baseR = 0.84 * Math.cos(phi);
-    const dimple = Math.pow(u, 6) * 0.13;
-    const y = 0.6 + 0.6 * Math.sin(phi) - dimple;
-    return { r: Math.max(0.002, baseR * (1 + 0.06 * Math.sin(u * Math.PI))), y: Math.max(0, y) };
+    const baseR = 0.72 * Math.cos(phi);
+    const crownDimple = Math.pow(u, 6) * 0.12;
+    const baseDimple = Math.pow(1 - u, 8) * 0.03;
+    const y = 0.52 + 0.52 * Math.sin(phi) - crownDimple + baseDimple;
+    return { r: Math.max(0.002, baseR * (1 + 0.065 * Math.sin(u * Math.PI))), y: Math.max(0, y) };
   };
-  return buildRadialWedge(th0, th1, profile, (th) => 1 + 0.03 * Math.cos(th * 5) + 0.012 * Math.sin(th * 3), skinMat, fleshMat);
+  const lobe = (th: number, t: number) => 1 + (0.045 * Math.cos(th * 5) + 0.015 * Math.sin(th * 3)) * Math.sin(t * Math.PI);
+  return buildRadialWedge(th0, th1, profile, lobe, skinMat, fleshMat);
 }
 
 export function buildOnionWedge(th0: number, th1: number, skinMat: THREE.Material, fleshMat: THREE.Material): THREE.Group {
   const profile = (t: number) => {
     const u = Math.max(0.0001, Math.min(0.9999, t));
-    const y = u * 1.18;
+    const y = u * 1.02;
     const swell = Math.sin(Math.pow(u, 0.72) * Math.PI);
     const tipPinch = Math.pow(1 - u, 0.25);
-    const r = Math.max(0.008, 0.76 * swell * (0.35 + 0.65 * tipPinch) + (u < 0.06 ? 0.16 * (1 - u / 0.06) : 0));
+    const r = Math.max(0.008, 0.66 * swell * (0.35 + 0.65 * tipPinch) + (u < 0.06 ? 0.16 * (1 - u / 0.06) : 0));
     return { r, y };
   };
-  return buildRadialWedge(th0, th1, profile, (th) => 1 + 0.018 * Math.cos(th * 4), skinMat, fleshMat);
+  return buildRadialWedge(th0, th1, profile, (th) => 1 + 0.022 * Math.cos(th * 6), skinMat, fleshMat);
+}
+
+export function buildPotatoWedge(th0: number, th1: number, skinMat: THREE.Material, fleshMat: THREE.Material): THREE.Group {
+  const profile = (t: number) => {
+    const u = Math.max(0.0001, Math.min(0.9999, t));
+    const phi = -Math.PI / 2 + u * Math.PI;
+    const y = 0.51 + 0.51 * Math.sin(phi);
+    const bulge = 1 + 0.08 * Math.sin(u * Math.PI * 1.6);
+    const r = Math.max(0.004, 0.64 * Math.cos(phi) * bulge);
+    return { r, y: Math.max(0, y) };
+  };
+  // Organic asymmetric Yukon Gold tuber silhouette
+  const lobe = (th: number, t: number) => 1 + (0.075 * Math.cos(th * 2 + 0.4) + 0.03 * Math.sin(th * 3 - t * 2)) * Math.sin(t * Math.PI);
+  return buildRadialWedge(th0, th1, profile, lobe, skinMat, fleshMat);
 }
 
 export function buildCalyxStem(): THREE.Group {
   const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: '#3b6a2c', roughness: 0.58 });
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.058, 0.2, 8), mat);
-  stem.position.y = 0.09;
-  stem.castShadow = true;
-  g.add(stem);
+  const stemMat = new THREE.MeshStandardMaterial({ color: '#39682a', roughness: 0.55 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: '#427630', roughness: 0.52 });
+  // Curved stem stalk via TubeGeometry (zero straight cylinder slop!)
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.0, 0),
+    new THREE.Vector3(0.02, 0.1, 0.01),
+    new THREE.Vector3(0.06, 0.21, -0.02),
+  ]);
+  const stalk = new THREE.Mesh(new THREE.TubeGeometry(curve, 8, 0.034, 8, false), stemMat);
+  stalk.castShadow = true;
+  g.add(stalk);
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2;
-    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.26, 5), mat);
-    leaf.position.set(Math.sin(a) * 0.11, 0.015, Math.cos(a) * 0.11);
-    leaf.rotation.set(Math.PI / 2 - 0.14, a, 0);
-    leaf.castShadow = true;
+    const lCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.02, 0),
+      new THREE.Vector3(Math.sin(a) * 0.12, 0.04, Math.cos(a) * 0.12),
+      new THREE.Vector3(Math.sin(a) * 0.24, -0.03, Math.cos(a) * 0.24),
+    ]);
+    const leaf = new THREE.Mesh(new THREE.TubeGeometry(lCurve, 6, 0.026, 6, false), leafMat);
+    leaf.castShadow = false;
     g.add(leaf);
   }
   return g;
@@ -191,19 +224,38 @@ export function buildCalyxStem(): THREE.Group {
 
 export function buildOnionTipAndPeel(): { tip: THREE.Group; peel: THREE.Group } {
   const tip = new THREE.Group();
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.24, 12), new THREE.MeshStandardMaterial({ color: '#a36b81', roughness: 0.72 }));
-  cone.position.y = 0.12;
-  cone.castShadow = true;
-  tip.add(cone);
+  const pts = [
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.16, 0.0),
+    new THREE.Vector2(0.12, 0.09),
+    new THREE.Vector2(0.04, 0.24),
+    new THREE.Vector2(0.0, 0.26),
+  ];
+  const crown = new THREE.Mesh(new THREE.LatheGeometry(pts, 14), new THREE.MeshStandardMaterial({ color: '#9c5d78', roughness: 0.72 }));
+  crown.castShadow = true;
+  tip.add(crown);
+
   const peel = new THREE.Group();
   const arc = new THREE.Mesh(
-    new THREE.SphereGeometry(0.66, 14, 10, 0, Math.PI * 0.6, 0.45, 1.5),
-    new THREE.MeshStandardMaterial({ color: '#7f2c52', roughness: 0.85, side: THREE.DoubleSide }),
+    new THREE.SphereGeometry(0.46, 16, 12, 0, Math.PI * 0.56, 0.55, 1.15),
+    new THREE.MeshStandardMaterial({ color: '#7b284e', roughness: 0.78, side: THREE.DoubleSide }),
   );
-  arc.scale.set(1.06, 0.74, 1.06);
+  arc.scale.set(1.02, 0.68, 1.02);
   arc.castShadow = true;
   peel.add(arc);
   return { tip, peel };
+}
+
+export function buildPotatoEyeScrap(): THREE.Group {
+  const g = new THREE.Group();
+  const chip = new THREE.Mesh(
+    new THREE.SphereGeometry(0.16, 12, 10),
+    new THREE.MeshStandardMaterial({ color: '#bd904a', roughness: 0.72 }),
+  );
+  chip.scale.set(1.25, 0.42, 0.95);
+  chip.castShadow = true;
+  g.add(chip);
+  return g;
 }
 
 export function carrotRadiusAt(x: number): number {
@@ -219,7 +271,7 @@ export function buildCarrotChunk(
   skinMat: THREE.Material,
   fleshMat: THREE.Material,
 ): THREE.Group {
-  const seg = 28;
+  const seg = 30;
   const skinPos: number[] = [];
   const skinUv: number[] = [];
   const fleshPos: number[] = [];
@@ -269,34 +321,72 @@ export function buildCarrotChunk(
   return g;
 }
 
+/** Sculpted curved cylindrical arc-strip (NOT a flat box!) representing the shaved anti-roll carrot facet. */
 export function buildCarrotShavePlank(skinMat: THREE.Material, fleshMat: THREE.Material): THREE.Group {
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.18, 0.036);
+  shape.lineTo(0.18, 0.036);
+  shape.quadraticCurveTo(0.0, -0.025, -0.18, 0.036);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 1.08,
+    bevelEnabled: true,
+    bevelThickness: 0.008,
+    bevelSize: 0.006,
+    bevelSegments: 2,
+  });
+  geo.rotateY(Math.PI / 2);
+  geo.translate(-0.54, 0, 0);
   const g = new THREE.Group();
-  const top = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.045, 0.34), fleshMat);
-  top.castShadow = true;
-  top.receiveShadow = true;
-  g.add(top);
-  const bot = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.028, 0.28), skinMat);
-  bot.position.y = -0.036;
-  g.add(bot);
+  const strip = new THREE.Mesh(geo, [fleshMat, skinMat]);
+  strip.castShadow = true;
+  strip.receiveShadow = true;
+  g.add(strip);
   return g;
 }
 
-export function buildDaikonSlab(
+export function buildCarrotCrownWithStem(skinMat: THREE.Material): THREE.Group {
+  const g = new THREE.Group();
+  const pts = [
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.35, 0.0),
+    new THREE.Vector2(0.34, 0.09),
+    new THREE.Vector2(0.24, 0.14),
+    new THREE.Vector2(0.0, 0.15),
+  ];
+  const cap = new THREE.Mesh(new THREE.LatheGeometry(pts, 20), skinMat);
+  cap.rotation.z = Math.PI / 2;
+  cap.castShadow = true;
+  g.add(cap);
+  const greenMat = new THREE.MeshStandardMaterial({ color: '#4d7f36', roughness: 0.56 });
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.024, 0.14, 6), greenMat);
+    twig.position.set(-0.18, Math.sin(a) * 0.04, Math.cos(a) * 0.04);
+    twig.rotation.z = Math.PI / 2 + (i - 1) * 0.22;
+    g.add(twig);
+  }
+  return g;
+}
+
+export function buildHalfMoonSlab(
   x0: number,
   x1: number,
   radius: number,
   signZ: 1 | -1,
   skinMat: THREE.Material,
   fleshMat: THREE.Material,
+  fluteAmp = 0,
 ): THREE.Group {
-  const seg = 22;
+  const seg = 26;
   const skinPos: number[] = [];
   const skinUv: number[] = [];
   const fleshPos: number[] = [];
   const fleshUv: number[] = [];
   const arcPt = (x: number, i: number): Vec3 => {
     const a = (i / seg) * Math.PI;
-    return { x, y: radius * Math.cos(a), z: signZ * radius * Math.sin(a) };
+    const rib = fluteAmp > 0 ? 1 + fluteAmp * Math.cos(a * 8) : 1;
+    const rr = radius * rib;
+    return { x, y: rr * Math.cos(a), z: signZ * rr * Math.sin(a) };
   };
   for (let i = 0; i < seg; i++) {
     const p00 = arcPt(x0, i);
@@ -324,6 +414,7 @@ export function buildDaikonSlab(
   const flatHint: Vec3 = { x: 0, y: 0, z: -signZ };
   pushCheckedTri(fleshPos, fleshUv, fA, fB, fC, [0.2, 0.1], [0.8, 0.1], [0.8, 0.9], flatHint);
   pushCheckedTri(fleshPos, fleshUv, fA, fC, fD, [0.2, 0.1], [0.8, 0.9], [0.2, 0.9], flatHint);
+
   const cx = (x0 + x1) * 0.5;
   const g = new THREE.Group();
   const sM = makeMesh(skinPos, skinUv, skinMat);
@@ -335,78 +426,177 @@ export function buildDaikonSlab(
   return g;
 }
 
-/**
- * Spine = +Y, Sharp Edge = -Y, Handle = +Z, Tip = -Z.
- * Parking with rz = +PI/2 places Spine toward -X (inward) and Sharp Edge toward +X (outward safe!).
- */
+export function buildDaikonSlab(x0: number, x1: number, r: number, sz: 1 | -1, skinMat: THREE.Material, fleshMat: THREE.Material): THREE.Group {
+  return buildHalfMoonSlab(x0, x1, r, sz, skinMat, fleshMat, 0);
+}
+
+export function buildCucumberSlab(x0: number, x1: number, r: number, sz: 1 | -1, skinMat: THREE.Material, fleshMat: THREE.Material): THREE.Group {
+  return buildHalfMoonSlab(x0, x1, r, sz, skinMat, fleshMat, 0.045);
+}
+
+/* ---------------------------------------------------------------------
+   3 SCULPTED FORGED KNIVES (Zero Boxy Handles! Full-Tang & Wa-Handle)
+   Spine = +Y, Sharp Edge = -Y, Handle = +Z, Blade Tip = -Z.
+   --------------------------------------------------------------------- */
+
 export function buildKnife3D(style: 'serrated' | 'chef' | 'nakiri'): THREE.Group {
   const g = new THREE.Group();
-  const steelMat = new THREE.MeshStandardMaterial({ color: '#d8dee3', metalness: 0.88, roughness: 0.19 });
-  const handleMat = new THREE.MeshStandardMaterial({ color: '#2d2118', roughness: 0.46, metalness: 0.08 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: '#d2a64c', metalness: 0.82, roughness: 0.28 });
-  const bladeLen = style === 'serrated' ? 1.54 : style === 'nakiri' ? 1.58 : 1.72;
-  const bladeH = style === 'serrated' ? 0.24 : style === 'nakiri' ? 0.42 : 0.34;
+  const bladeTex = style === 'nakiri' ? makeTsuchimeBumpTexture() : style === 'chef' ? makeDamascusRoughnessTexture() : null;
+
+  const steelMat = new THREE.MeshStandardMaterial({
+    color: style === 'nakiri' ? '#dfe5ea' : '#e4e9ee',
+    metalness: 0.92,
+    roughness: style === 'chef' ? 0.24 : 0.22,
+    envMapIntensity: 1.25,
+    ...(style === 'chef' && bladeTex ? { roughnessMap: bladeTex } : {}),
+    ...(style === 'nakiri' && bladeTex ? { bumpMap: bladeTex, bumpScale: 0.018 } : {}),
+  });
+  const handleMat = new THREE.MeshStandardMaterial({
+    color: style === 'nakiri' ? '#523421' : '#2a1d15',
+    roughness: 0.44,
+    metalness: 0.06,
+  });
+  const ferruleMat = new THREE.MeshStandardMaterial({ color: '#181412', roughness: 0.3, metalness: 0.12 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: '#dfb458', metalness: 0.88, roughness: 0.22, envMapIntensity: 1.2 });
+
+  const bladeLen = style === 'serrated' ? 1.54 : style === 'nakiri' ? 1.58 : 1.74;
+  const bladeH = style === 'serrated' ? 0.23 : style === 'nakiri' ? 0.44 : 0.36;
+
+  // 1. Sculpted Forged Blade
   const shape = new THREE.Shape();
   if (style === 'nakiri') {
-    shape.moveTo(0, -bladeH * 0.45);
-    shape.lineTo(bladeLen, -bladeH * 0.42);
-    shape.quadraticCurveTo(bladeLen + 0.06, -bladeH * 0.1, bladeLen, bladeH * 0.55);
-    shape.lineTo(0, bladeH * 0.55);
+    shape.moveTo(0, -bladeH * 0.44);
+    shape.lineTo(bladeLen - 0.08, -bladeH * 0.42);
+    shape.quadraticCurveTo(bladeLen + 0.06, -bladeH * 0.24, bladeLen + 0.02, bladeH * 0.46);
+    shape.quadraticCurveTo(bladeLen - 0.04, bladeH * 0.56, 0, bladeH * 0.54);
     shape.closePath();
   } else if (style === 'serrated') {
-    shape.moveTo(0, -bladeH * 0.5);
-    for (let i = 1; i <= 12; i++) {
-      const px = (i / 12) * bladeLen;
-      shape.lineTo(px - bladeLen / 24, -bladeH * 0.58);
-      shape.lineTo(px, -bladeH * 0.46);
+    shape.moveTo(0, -bladeH * 0.48);
+    for (let i = 1; i <= 14; i++) {
+      const px = (i / 14) * bladeLen;
+      shape.lineTo(px - bladeLen / 28, -bladeH * 0.58);
+      shape.lineTo(px, -bladeH * 0.45);
     }
-    shape.quadraticCurveTo(bladeLen + 0.08, 0.02, bladeLen - 0.04, bladeH * 0.45);
+    shape.quadraticCurveTo(bladeLen + 0.09, 0.04, bladeLen - 0.04, bladeH * 0.44);
     shape.lineTo(0, bladeH * 0.5);
     shape.closePath();
   } else {
-    shape.moveTo(0, -bladeH * 0.5);
-    shape.quadraticCurveTo(bladeLen * 0.72, -bladeH * 0.48, bladeLen + 0.08, bladeH * 0.18);
-    shape.quadraticCurveTo(bladeLen * 0.8, bladeH * 0.48, 0, bladeH * 0.5);
+    // Classic French Gyuto swept belly curve
+    shape.moveTo(0, -bladeH * 0.52);
+    shape.quadraticCurveTo(bladeLen * 0.68, -bladeH * 0.48, bladeLen + 0.1, bladeH * 0.16);
+    shape.quadraticCurveTo(bladeLen * 0.82, bladeH * 0.48, 0, bladeH * 0.5);
     shape.closePath();
   }
-  const bladeGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.032, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 2 });
+
+  const bladeGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.026,
+    bevelEnabled: true,
+    bevelThickness: 0.008,
+    bevelSize: 0.006,
+    bevelSegments: 2,
+  });
   bladeGeo.rotateY(Math.PI / 2);
-  bladeGeo.translate(-0.016, 0, 0.34);
+  bladeGeo.translate(-0.013, 0, 0.34);
   const blade = new THREE.Mesh(bladeGeo, steelMat);
   blade.castShadow = true;
   blade.receiveShadow = true;
   g.add(blade);
-  const bolster = new THREE.Mesh(new THREE.BoxGeometry(0.08, bladeH * 0.74, 0.12), steelMat);
-  bolster.position.set(0, 0.02, 0.4);
-  bolster.castShadow = true;
-  g.add(bolster);
-  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.155, 0.92), handleMat);
-  handle.position.set(0, 0.06, 0.9);
-  handle.castShadow = true;
-  g.add(handle);
-  for (const rz of [0.6, 0.9, 1.18]) {
-    const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.106, 12), brassMat);
-    rivet.rotation.z = Math.PI / 2;
-    rivet.position.set(0, 0.06, rz);
-    g.add(rivet);
+
+  if (style === 'nakiri') {
+    // Authentic Japanese Nakiri: tapered machi tang -> black buffalo-horn ferrule -> octagonal walnut wa-handle!
+    const machi = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.14, 0.16), steelMat);
+    machi.position.set(0, 0.08, 0.41);
+    g.add(machi);
+
+    const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.078, 0.22, 8), ferruleMat);
+    ferrule.rotation.x = Math.PI / 2;
+    ferrule.position.set(0, 0.08, 0.56);
+    ferrule.castShadow = true;
+    g.add(ferrule);
+
+    const brassRing = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.022, 8), brassMat);
+    brassRing.rotation.x = Math.PI / 2;
+    brassRing.position.set(0, 0.08, 0.675);
+    g.add(brassRing);
+
+    const waHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.092, 0.72, 8), handleMat);
+    waHandle.rotation.x = Math.PI / 2;
+    waHandle.position.set(0, 0.08, 1.04);
+    waHandle.castShadow = true;
+    g.add(waHandle);
+  } else {
+    // Western Forged Full-Tang Ergonomic Handle (beveled contoured profile + sloped integral bolster + 3 rivets)
+    const bolsterShape = new THREE.Shape();
+    bolsterShape.moveTo(0, -bladeH * 0.42);
+    bolsterShape.quadraticCurveTo(0.06, -bladeH * 0.18, 0.14, -0.02);
+    bolsterShape.lineTo(0.14, bladeH * 0.44);
+    bolsterShape.lineTo(0, bladeH * 0.48);
+    bolsterShape.closePath();
+    const bolsterGeo = new THREE.ExtrudeGeometry(bolsterShape, {
+      depth: 0.072,
+      bevelEnabled: true,
+      bevelThickness: 0.012,
+      bevelSize: 0.008,
+      bevelSegments: 2,
+    });
+    bolsterGeo.rotateY(-Math.PI / 2);
+    bolsterGeo.translate(0.036, 0, 0.34);
+    const bolster = new THREE.Mesh(bolsterGeo, steelMat);
+    bolster.castShadow = true;
+    g.add(bolster);
+
+    // Sculpted palm-swell handle side silhouette (x = along handle +Z, y = height)
+    const hShape = new THREE.Shape();
+    hShape.moveTo(0.0, 0.15);
+    hShape.quadraticCurveTo(0.42, 0.175, 0.86, 0.13);
+    hShape.quadraticCurveTo(0.95, 0.08, 0.92, -0.05);
+    hShape.quadraticCurveTo(0.74, -0.03, 0.48, -0.015);
+    hShape.quadraticCurveTo(0.2, -0.04, 0.0, 0.0);
+    hShape.closePath();
+    const hGeo = new THREE.ExtrudeGeometry(hShape, {
+      depth: 0.076,
+      bevelEnabled: true,
+      bevelThickness: 0.018,
+      bevelSize: 0.014,
+      bevelSegments: 3,
+    });
+    hGeo.rotateY(-Math.PI / 2);
+    hGeo.translate(0.038, 0, 0.46);
+    const handle = new THREE.Mesh(hGeo, handleMat);
+    handle.castShadow = true;
+    g.add(handle);
+
+    // Proud full-tang steel spine visible along handle top
+    const tang = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.022, 0.88), steelMat);
+    tang.position.set(0, 0.16, 0.9);
+    g.add(tang);
+
+    // 3 flush brass pins
+    for (const rz of [0.64, 0.92, 1.2]) {
+      const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.116, 14), brassMat);
+      rivet.rotation.z = Math.PI / 2;
+      rivet.position.set(0, 0.075, rz);
+      g.add(rivet);
+    }
   }
+
   return g;
 }
 
 export function buildSafetyReticle(): { group: THREE.Group; ringMat: THREE.MeshBasicMaterial; archMat: THREE.MeshBasicMaterial } {
   const group = new THREE.Group();
   const ringMat = new THREE.MeshBasicMaterial({ color: '#355e47', transparent: true, opacity: 0.72, depthWrite: false });
-  const archMat = new THREE.MeshBasicMaterial({ color: '#b9821e', transparent: true, opacity: 0.8 });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.38, 36), ringMat);
+  const archMat = new THREE.MeshBasicMaterial({ color: '#b9821e', transparent: true, opacity: 0.82 });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.37, 40), ringMat);
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.016;
   group.add(ring);
-  const arch = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.024, 10, 32, Math.PI), archMat);
-  arch.position.y = 0.42;
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.022, 10, 36, Math.PI), archMat);
+  arch.position.y = 0.4;
   group.add(arch);
-  for (const sx of [-0.62, 0.62]) {
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.056, 12, 10), archMat);
-    dot.position.set(sx, 0.42, 0);
+  for (const sx of [-0.58, 0.58]) {
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), archMat);
+    dot.position.set(sx, 0.4, 0);
     group.add(dot);
   }
   return { group, ringMat, archMat };

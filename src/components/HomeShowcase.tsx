@@ -19,7 +19,7 @@ import { CuttingBoardSVG } from './CuttingBoardSVG';
 import { sortedIngredients } from './DishStudio';
 
 const ProduceCut3D = lazy(() => import('./cut3d/ProduceCut3D'));
-import { PRODUCE_3D_SPECS, type Produce3DKind } from './cut3d/types';
+import { PRODUCE_3D_SPECS, TOTAL_STAGES, type Produce3DKind } from './cut3d/types';
 
 const INTRO_STORAGE_KEY = 'kutsina.introDone.v1';
 
@@ -53,8 +53,8 @@ const ICE_SAMPLES: IceSample[] = [
     patternKey: 'wedges',
     targetMm: '14–16 mm',
     knife: 'Serrated Utility',
-    beforeCue: 'Step through all 6 safe wedge cuts',
-    afterCue: '6 clean wedges resting flat — blade parked safely.',
+    beforeCue: 'Full 8-step prep: board to tray',
+    afterCue: 'Board clear, scraps bowled, 6 wedges organized in prep tray.',
   },
   {
     id: 'onion',
@@ -64,7 +64,7 @@ const ICE_SAMPLES: IceSample[] = [
     targetMm: '22–26 mm',
     knife: '8" Chef’s',
     beforeCue: 'Step through root-intact wedging',
-    afterCue: 'Root intact — every violet ring stays locked.',
+    afterCue: 'Board clear, peel bowled, root-intact wedges organized in tray.',
   },
   {
     id: 'carrot',
@@ -74,7 +74,7 @@ const ICE_SAMPLES: IceSample[] = [
     targetMm: '18–22 mm',
     knife: '8" Chef’s',
     beforeCue: 'Shave flat base first — then 45° bias',
-    afterCue: 'Anti-roll flat shaved & 6 even bias chunks.',
+    afterCue: 'Board clear, shave plank bowled, 6 bias chunks shingled in tray.',
   },
   {
     id: 'daikon',
@@ -82,9 +82,29 @@ const ICE_SAMPLES: IceSample[] = [
     shapeKey: 'daikon',
     patternKey: 'bias',
     targetMm: '8–10 mm',
-    knife: 'Nakiri',
+    knife: 'Tsuchime Nakiri',
     beforeCue: 'Split lengthwise flat-down, then half-moons',
-    afterCue: '6 translucent half-moons sorted cleanly.',
+    afterCue: 'Board clear, reserve tucked, 6 half-moons organized in tray.',
+  },
+  {
+    id: 'potato',
+    label: 'Potato',
+    shapeKey: 'potato',
+    patternKey: 'wedges',
+    targetMm: '26–30 mm',
+    knife: '8" Chef’s Gyuto',
+    beforeCue: 'Trim eye, lay flat, wedge for braise or roast',
+    afterCue: 'Board clear, eye bowled, 6 golden Yukon wedges organized in tray.',
+  },
+  {
+    id: 'cucumber',
+    label: 'Cucumber',
+    shapeKey: 'cucumber',
+    patternKey: 'bias',
+    targetMm: '8–10 mm',
+    knife: 'Tsuchime Nakiri',
+    beforeCue: 'Trim bitter ends, lay flat, slice crisp half-moons',
+    afterCue: 'Board clear, ends bowled, 6 fluted jade half-moons plated in tray.',
   },
 ];
 
@@ -255,17 +275,17 @@ export function HomeShowcase({
 
   const selectIceStage = (stageIdx: number) => {
     stopAutoPlay();
-    setIceStep(Math.max(0, Math.min(5, stageIdx)));
+    setIceStep(Math.max(0, Math.min(TOTAL_STAGES - 1, stageIdx)));
     setIceNonce((n) => n + 1);
   };
 
   // Sequential single-step advance (ZERO jump-skipping: 0 -> 1 -> 2 -> 3 -> 4 -> 5!)
   const handleIceNext = () => {
     stopAutoPlay();
-    if (iceStep >= 5) {
+    if (iceStep >= TOTAL_STAGES - 1) {
       setIceStep(0);
     } else {
-      setIceStep((s) => Math.min(5, s + 1));
+      setIceStep((s) => Math.min(TOTAL_STAGES - 1, s + 1));
     }
     setIceNonce((n) => n + 1);
   };
@@ -275,7 +295,7 @@ export function HomeShowcase({
       stopAutoPlay();
       return;
     }
-    if (iceStep >= 5) setIceStep(0);
+    if (iceStep >= TOTAL_STAGES - 1) setIceStep(0);
     setIceNonce((n) => n + 1);
     setIceAutoPlay(true);
   };
@@ -283,7 +303,7 @@ export function HomeShowcase({
   // Calm auto-play timer walks every single stage sequentially (0 -> 1 -> 2 -> 3 -> 4 -> 5)
   useEffect(() => {
     if (!iceAutoPlay) return;
-    if (iceStep >= 5) {
+    if (iceStep >= TOTAL_STAGES - 1) {
       setIceAutoPlay(false);
       return;
     }
@@ -292,7 +312,7 @@ export function HomeShowcase({
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const waitMs = reduced ? 900 : Math.max(2100, active3DSpec.stages[iceStep].durationMs + 350);
     sliceTimerRef.current = window.setTimeout(() => {
-      setIceStep((s) => Math.min(5, s + 1));
+      setIceStep((s) => Math.min(TOTAL_STAGES - 1, s + 1));
       setIceNonce((n) => n + 1);
     }, waitMs);
     return () => {
@@ -337,14 +357,14 @@ export function HomeShowcase({
                 </h1>
                 <div className="jazz-rule" aria-hidden="true" />
                 <p className="ice-prompt">
-                  {iceStep === 5
+                  {iceStep === TOTAL_STAGES - 1
                     ? activeSample.afterCue
-                    : `${iceStep + 1}/6 · ${activeStageSpec.label} — ${activeStageSpec.cue}`}
+                    : `${iceStep + 1}/${TOTAL_STAGES} · ${activeStageSpec.label} — ${activeStageSpec.cue}`}
                 </p>
 
                 <div className="ice-paths" role="group" aria-label="Choose your starting point">
                   <button
-                    className={`ice-path-row${iceStep === 5 ? ' is-ready' : ''}`}
+                    className={`ice-path-row${iceStep === TOTAL_STAGES - 1 ? ' is-ready' : ''}`}
                     onClick={() => {
                       saveIntroDone(true);
                       setIntroDone(true);
@@ -359,7 +379,7 @@ export function HomeShowcase({
                   </button>
 
                   <button
-                    className={`ice-path-row${iceStep === 5 ? ' is-ready' : ''}`}
+                    className={`ice-path-row${iceStep === TOTAL_STAGES - 1 ? ' is-ready' : ''}`}
                     onClick={() => {
                       saveIntroDone(true);
                       setIntroDone(true);
@@ -374,7 +394,7 @@ export function HomeShowcase({
                   </button>
 
                   <button
-                    className={`ice-path-row${iceStep === 5 ? ' is-ready' : ''}`}
+                    className={`ice-path-row${iceStep === TOTAL_STAGES - 1 ? ' is-ready' : ''}`}
                     onClick={() => dismissIntro(true)}
                   >
                     <span className="ice-path-main">
@@ -398,7 +418,7 @@ export function HomeShowcase({
                     <ProduceCut3D
                       kind={activeSample.id}
                       step={iceStep}
-                      totalSteps={6}
+                      totalSteps={TOTAL_STAGES}
                       speed="normal"
                       showZones
                       showStageBar
@@ -409,9 +429,9 @@ export function HomeShowcase({
                   </Suspense>
                   <div className="ice-3d-controls">
                     <span className="ice-board-cue mono" style={{ marginTop: 0 }}>
-                      <span className={`ice-cue-dot${iceStep === 5 ? ' is-done' : ''}`} aria-hidden="true" />
+                      <span className={`ice-cue-dot${iceStep === TOTAL_STAGES - 1 ? ' is-done' : ''}`} aria-hidden="true" />
                       <span>
-                        {iceStep + 1}/6 · {activeStageSpec.label}
+                        {iceStep + 1}/{TOTAL_STAGES} · {activeStageSpec.label}
                       </span>
                     </span>
                     <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -421,7 +441,7 @@ export function HomeShowcase({
                         style={{ padding: '6px 11px', fontSize: '0.74rem' }}
                         onClick={toggleIceAutoPlay}
                       >
-                        {iceAutoPlay ? 'Pause' : iceStep >= 5 ? 'Replay all' : 'Auto-play'}
+                        {iceAutoPlay ? 'Pause' : iceStep >= TOTAL_STAGES - 1 ? 'Replay all' : 'Auto-play'}
                       </button>
                       <button
                         type="button"
@@ -429,7 +449,7 @@ export function HomeShowcase({
                         style={{ padding: '7px 14px', fontSize: '0.78rem' }}
                         onClick={handleIceNext}
                       >
-                        {iceStep >= 5 ? 'Reset' : `Next cut (${iceStep + 2}/6)`}
+                        {iceStep >= TOTAL_STAGES - 1 ? 'Reset' : `${iceStep === 0 ? 'Start prep' : iceStep === TOTAL_STAGES - 2 ? 'Finish & reset' : `Next (${iceStep + 2}/${TOTAL_STAGES})`}`}
                       </button>
                     </div>
                   </div>
@@ -490,7 +510,7 @@ export function HomeShowcase({
                   <ProduceCut3D
                     kind={activeSample.id}
                     step={iceStep}
-                    totalSteps={6}
+                    totalSteps={TOTAL_STAGES}
                     speed="normal"
                     showZones
                     showStageBar
@@ -502,7 +522,7 @@ export function HomeShowcase({
                 <div className="ice-3d-controls">
                   <div>
                     <p className="mono" style={{ margin: 0, fontSize: '0.68rem', color: 'rgba(244,211,140,0.88)', letterSpacing: '0.09em', textTransform: 'uppercase' }}>
-                      {iceStep + 1}/6 · {activeStageSpec.label}
+                      {iceStep + 1}/{TOTAL_STAGES} · {activeStageSpec.label}
                     </p>
                   </div>
                   <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
@@ -520,7 +540,7 @@ export function HomeShowcase({
                       style={{ padding: '6px 10px', fontSize: '0.72rem' }}
                       onClick={handleIceNext}
                     >
-                      {iceStep >= 5 ? 'Reset' : 'Next'}
+                      {iceStep >= TOTAL_STAGES - 1 ? 'Restart' : iceStep === 0 ? 'Start' : 'Next'}
                     </button>
                     <button
                       type="button"
