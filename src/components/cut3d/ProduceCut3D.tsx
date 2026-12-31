@@ -2,36 +2,74 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { GRIP_META, PRODUCE_3D_SPECS, TOTAL_STAGES, type CameraPreset, type ProduceCut3DProps } from './types';
 import {
+  defaultCutModeForKind,
+  getStageSpecsForMode,
+  GRIP_META,
+  PRODUCE_3D_SPECS,
+  TOTAL_STAGES,
+  type CameraPreset,
+  type ProduceCut3DProps,
+} from './types';
+import {
+  makeBellPepperFleshTexture,
+  makeBellPepperSkinTexture,
   makeCarrotFleshTexture,
   makeCarrotSkinTexture,
   makeCucumberFleshTexture,
   makeCucumberSkinTexture,
   makeDaikonFleshTexture,
   makeDaikonSkinTexture,
+  makeEggplantFleshTexture,
+  makeEggplantSkinTexture,
+  makeLemonFleshTexture,
+  makeLemonSkinTexture,
+  makeMangoFleshTexture,
+  makeMangoSkinTexture,
   makeOnionFleshTexture,
   makeOnionSkinTexture,
+  makeOrangeFleshTexture,
+  makeOrangeSkinTexture,
   makePotatoFleshTexture,
   makePotatoSkinTexture,
   makeSkinBumpTexture,
   makeTomatoFleshTexture,
+  makeWhiteOnionFleshTexture,
+  makeWhiteOnionSkinTexture,
+  makeYellowOnionFleshTexture,
+  makeYellowOnionSkinTexture,
+  makeZucchiniFleshTexture,
+  makeZucchiniSkinTexture,
 } from './textures';
 import {
+  buildBellPepperWedge,
   buildCalyxStem,
   buildCarrotChunk,
   buildCarrotCrownWithStem,
   buildCarrotShavePlank,
+  buildChopstickGuard,
   buildCucumberSlab,
+  buildCylinderEndCap,
+  buildCylinderRound,
   buildDaikonSlab,
+  buildEggplantSlab,
+  buildHasselbackFin,
   buildKnife3D,
+  buildLemonWedge,
+  buildMangoPit,
+  buildMangoWedge,
+  buildObliqueHalfMoonSlab,
   buildOnionTipAndPeel,
   buildOnionWedge,
+  buildOrangeWedge,
   buildPotatoEyeScrap,
   buildPotatoWedge,
+  buildProduceBlockPiece,
   buildSafetyReticle,
+  buildStemButton,
   buildTomatoWedge,
   buildWedgeFlatQuat,
+  buildZucchiniSlab,
   clamp01,
   type Vec3,
 } from './builders';
@@ -46,6 +84,7 @@ import {
   TRAY_SLOTS,
   type CutSceneRig,
 } from './choreography';
+import { BIAS_SLOPE } from './choreographyTypes';
 
 const CAMERA_PRESETS: Record<CameraPreset, { pos: Vec3; target: Vec3 }> = {
   hero: { pos: { x: 0.25, y: 8.0, z: 10.45 }, target: { x: 0.25, y: -0.05, z: -0.08 } },
@@ -77,6 +116,10 @@ function getAutoCamPose(stage: number, mirror: number): { pos: Vec3; target: Vec
 
 export function ProduceCut3D({
   kind,
+  cutMode,
+  variety = 'default',
+  knifeStyleOverride,
+  badgeOverride,
   step,
   totalSteps = TOTAL_STAGES,
   spread = 1,
@@ -87,10 +130,14 @@ export function ProduceCut3D({
   onStageChange,
   onCanvasClick,
 }: ProduceCut3DProps) {
-  // @es:upd:kodoku-redo-3d studio IBL RoomEnvironment, sculpted workstation, forged knives, 6 produce, Auto-Cam t=261231-0112Z s=003
+  // @es:upd:kodoku-redo-3d studio IBL RoomEnvironment, sculpted workstation, forged knives, 12 produce, recipe-matched modes
   const spec = PRODUCE_3D_SPECS[kind];
+  const activeCutMode = cutMode ?? defaultCutModeForKind(kind);
+  const activeKnifeStyle = knifeStyleOverride ?? spec.knifeStyle;
+  const stages = useMemo(() => getStageSpecsForMode(kind, activeCutMode), [kind, activeCutMode]);
+  const badgeText = badgeOverride ?? spec.badge;
   const stage = useMemo(() => spec.mapGuideStep(step, totalSteps), [spec, step, totalSteps]);
-  const stageSpec = spec.stages[stage];
+  const stageSpec = stages[stage];
   const gripMeta = GRIP_META[stageSpec.grip];
 
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -137,19 +184,20 @@ export function ProduceCut3D({
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.12;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#f4ede2');
+    scene.background = new THREE.Color('#16120f');
+    scene.fog = new THREE.Fog('#16120f', 16.5, 30);
 
     // Studio IBL via RoomEnvironment + PMREMGenerator (gives stainless steel, brass & stoneware true speculars)
     const pmrem = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
     const envRT = pmrem.fromScene(roomEnv, 0.04);
     scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.72;
+    scene.environmentIntensity = 0.82;
     roomEnv.dispose();
     pmrem.dispose();
 
@@ -164,9 +212,9 @@ export function ProduceCut3D({
     controls.maxDistance = 18.5;
     controls.maxPolarAngle = Math.PI * 0.47;
 
-    // Bright studio daylight lighting + shadow normalBias (eliminates surface shadow acne)
-    scene.add(new THREE.HemisphereLight('#fffaf0', '#b89f82', 0.88));
-    const keyLight = new THREE.DirectionalLight('#fff6e5', 1.82);
+    // Dark-accent studio 3-point culinary lighting + shadow normalBias (eliminates surface shadow acne)
+    scene.add(new THREE.HemisphereLight('#fff5e6', '#2a2119', 0.64));
+    const keyLight = new THREE.DirectionalLight('#fff4e2', 2.22);
     keyLight.position.set(5.4, 10.6, 6.4);
     keyLight.castShadow = true;
     const shadowSize = dpr > 1.5 || window.innerWidth >= 900 ? 2048 : 1024;
@@ -179,9 +227,13 @@ export function ProduceCut3D({
     keyLight.shadow.normalBias = 0.035;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight('#dce8f6', 0.54);
-    rimLight.position.set(-6.0, 5.2, -5.5);
+    const rimLight = new THREE.DirectionalLight('#cfe0f5', 0.84);
+    rimLight.position.set(-6.2, 5.4, -5.8);
     scene.add(rimLight);
+
+    const warmFill = new THREE.DirectionalLight('#f5c98a', 0.42);
+    warmFill.position.set(-4.8, 3.8, 5.6);
+    scene.add(warmFill);
 
     const station = buildWorkstation(leftHanded, spec.juiceHex);
     scene.add(station.group);
@@ -189,7 +241,7 @@ export function ProduceCut3D({
     const disposableTex: THREE.Texture[] = [...station.textures];
     const disposableMat: THREE.Material[] = [...station.materials];
 
-    const knife = buildKnife3D(spec.knifeStyle);
+    const knife = buildKnife3D(activeKnifeStyle);
     knife.updateMatrixWorld(true);
     const bladeMinOffset = -new THREE.Box3().setFromObject(knife).min.y;
     const knifeParkQuat = buildKnifeParkQuat(leftHanded ? -1 : 1);
@@ -208,6 +260,7 @@ export function ProduceCut3D({
 
     const rig: CutSceneRig = {
       kind,
+      cutMode: activeCutMode,
       knife,
       bladeMinOffset,
       knifeParkQuat,
@@ -250,48 +303,218 @@ export function ProduceCut3D({
       daikonCrownBowlY: WS.bowlFloorY,
       daikonTail: null,
       daikonTailBowlY: WS.bowlFloorY,
+      blockPieces: [],
+      blockBoardOff: [],
+      blockTrayOff: [],
+      blockScrapA: null,
+      blockScrapABowlY: WS.bowlFloorY,
+      blockScrapB: null,
+      blockScrapBBowlY: WS.bowlFloorY,
+      hasselBase: null,
+      hasselChopF: null,
+      hasselChopB: null,
     };
 
     const mirrorSign = leftHanded ? -1 : 1;
 
-    if (kind === 'tomato' || kind === 'onion' || kind === 'potato') {
+    const isBlockMode =
+      activeCutMode === 'plank-stick' ||
+      activeCutMode === 'dice-grid' ||
+      activeCutMode === 'cheek-cube' ||
+      activeCutMode === 'hasselback';
+
+    const isRadial =
+      !isBlockMode &&
+      activeCutMode !== 'rounds' &&
+      (kind === 'tomato' ||
+        kind === 'onion' ||
+        kind === 'potato' ||
+        kind === 'mango' ||
+        kind === 'bell-pepper' ||
+        kind === 'orange' ||
+        kind === 'lemon');
+
+    if (isBlockMode) {
       const bumpTex = makeSkinBumpTexture();
-      const skinTex = kind === 'onion' ? makeOnionSkinTexture() : kind === 'potato' ? makePotatoSkinTexture() : null;
+      const skinTex =
+        kind === 'onion'
+          ? variety === 'yellow' ? makeYellowOnionSkinTexture()
+            : variety === 'white' ? makeWhiteOnionSkinTexture()
+            : makeOnionSkinTexture()
+          : kind === 'carrot' ? makeCarrotSkinTexture()
+          : kind === 'daikon' ? makeDaikonSkinTexture()
+          : kind === 'potato' ? makePotatoSkinTexture()
+          : kind === 'mango' ? makeMangoSkinTexture()
+          : kind === 'bell-pepper' ? makeBellPepperSkinTexture()
+          : null;
       const fleshTex =
-        kind === 'onion' ? makeOnionFleshTexture()
-        : kind === 'potato' ? makePotatoFleshTexture()
-        : makeTomatoFleshTexture();
+        kind === 'onion'
+          ? variety === 'yellow' ? makeYellowOnionFleshTexture()
+            : variety === 'white' ? makeWhiteOnionFleshTexture()
+            : makeOnionFleshTexture()
+          : kind === 'carrot' ? makeCarrotFleshTexture()
+          : kind === 'daikon' ? makeDaikonFleshTexture()
+          : kind === 'potato' ? makePotatoFleshTexture()
+          : kind === 'mango' ? makeMangoFleshTexture()
+          : kind === 'bell-pepper' ? makeBellPepperFleshTexture()
+          : makeTomatoFleshTexture();
       disposableTex.push(bumpTex, fleshTex);
       if (skinTex) disposableTex.push(skinTex);
+      const isGlossy = kind === 'tomato' || kind === 'bell-pepper';
       const skinMat = new THREE.MeshPhysicalMaterial({
         color: kind === 'tomato' ? '#cf2f1f' : '#ffffff',
         ...(skinTex ? { map: skinTex } : {}),
-        roughness: kind === 'tomato' ? 0.18 : kind === 'potato' ? 0.72 : 0.38,
         bumpMap: bumpTex,
-        bumpScale: kind === 'tomato' ? 0.007 : 0.014,
-        clearcoat: kind === 'tomato' ? 0.82 : kind === 'onion' ? 0.18 : 0.04,
-        clearcoatRoughness: 0.14,
+        bumpScale: isGlossy ? 0.007 : 0.013,
+        roughness: isGlossy ? 0.16 : kind === 'potato' ? 0.72 : kind === 'mango' ? 0.3 : 0.4,
+        clearcoat: isGlossy ? 0.86 : kind === 'mango' ? 0.42 : 0.12,
       });
       const fleshMat = new THREE.MeshPhysicalMaterial({
         map: fleshTex,
-        roughness: kind === 'tomato' ? 0.2 : kind === 'potato' ? 0.56 : 0.32,
-        clearcoat: kind === 'tomato' ? 0.55 : kind === 'onion' ? 0.2 : 0.08,
-        clearcoatRoughness: 0.18,
+        roughness: isGlossy ? 0.18 : kind === 'potato' ? 0.56 : 0.28,
+        clearcoat: isGlossy ? 0.58 : kind === 'mango' ? 0.44 : 0.16,
+      });
+      disposableMat.push(skinMat, fleshMat);
+
+      if (activeCutMode === 'hasselback') {
+        rig.hasselBase = new THREE.Group();
+        const baseMesh = buildProduceBlockPiece(1.8, 0.18, 0.92, skinMat, fleshMat, { px: true, nx: true, ny: true, pz: true, nz: true });
+        baseMesh.position.y = 0.09;
+        rig.hasselBase.add(baseMesh);
+        for (let i = 0; i < 6; i++) {
+          const fin = buildHasselbackFin(0.292, 0.54, 0.92, skinMat, fleshMat, i === 0, i === 5);
+          rig.hasselBase.add(fin);
+          rig.blockPieces.push(fin);
+        }
+        rig.hasselChopF = buildChopstickGuard();
+        rig.hasselChopB = buildChopstickGuard();
+        scene.add(rig.hasselBase, rig.hasselChopF, rig.hasselChopB);
+      } else if (activeCutMode === 'plank-stick') {
+        const q0 = new THREE.Quaternion();
+        for (let i = 0; i < 6; i++) {
+          const p = buildProduceBlockPiece(1.32, 0.22, 0.22, skinMat, fleshMat, {
+            py: i >= 3,
+            ny: i < 3,
+            pz: i % 3 === 2,
+            nz: i % 3 === 0,
+          });
+          scene.add(p);
+          rig.blockPieces.push(p);
+          rig.blockBoardOff.push(placeCenteredOn(p, q0, WS.boardTopY));
+          rig.blockTrayOff.push(placeCenteredOn(p, q0, WS.trayFloorY));
+        }
+        rig.blockScrapA = buildProduceBlockPiece(0.18, 0.44, 0.66, skinMat, fleshMat, { nx: true, py: true, ny: true, pz: true, nz: true });
+        rig.blockScrapB = buildProduceBlockPiece(0.18, 0.44, 0.66, skinMat, fleshMat, { px: true, py: true, ny: true, pz: true, nz: true });
+        rig.blockScrapABowlY = restYOn(rig.blockScrapA, WS.bowlFloorY, 0, 0, 0);
+        rig.blockScrapBBowlY = restYOn(rig.blockScrapB, WS.bowlFloorY, 0, 0, 0);
+        scene.add(rig.blockScrapA, rig.blockScrapB);
+      } else if (activeCutMode === 'cheek-cube') {
+        const q0 = new THREE.Quaternion();
+        for (let i = 0; i < 8; i++) {
+          const isR = i < 4;
+          const p = buildProduceBlockPiece(0.34, 0.34, 0.34, skinMat, fleshMat, {
+            px: isR,
+            nx: !isR,
+          });
+          scene.add(p);
+          rig.blockPieces.push(p);
+          rig.blockBoardOff.push(placeCenteredOn(p, q0, WS.boardTopY));
+          rig.blockTrayOff.push(placeCenteredOn(p, q0, WS.trayFloorY));
+        }
+        rig.blockScrapA = buildMangoPit();
+        rig.blockScrapABowlY = restYOn(rig.blockScrapA, WS.bowlFloorY, 0, 0, 0);
+        rig.blockScrapB = buildStemButton('#5c4528', false);
+        rig.blockScrapBBowlY = restYOn(rig.blockScrapB, WS.bowlFloorY, 0, 0, 0);
+        scene.add(rig.blockScrapA, rig.blockScrapB);
+      } else {
+        // dice-grid: 8 uniform 0.36 cubes (2 rows Z x 4 cols X)
+        const q0 = new THREE.Quaternion();
+        for (let i = 0; i < 8; i++) {
+          const p = buildProduceBlockPiece(0.36, 0.36, 0.36, skinMat, fleshMat, {
+            py: true,
+            pz: i >= 4,
+            nz: i < 4,
+          });
+          scene.add(p);
+          rig.blockPieces.push(p);
+          rig.blockBoardOff.push(placeCenteredOn(p, q0, WS.boardTopY));
+          rig.blockTrayOff.push(placeCenteredOn(p, q0, WS.trayFloorY));
+        }
+        rig.blockScrapA = buildProduceBlockPiece(0.16, 0.36, 0.72, skinMat, fleshMat, { nx: true, py: true, pz: true, nz: true });
+        rig.blockScrapB = buildProduceBlockPiece(0.16, 0.36, 0.72, skinMat, fleshMat, { px: true, py: true, pz: true, nz: true });
+        rig.blockScrapABowlY = restYOn(rig.blockScrapA, WS.bowlFloorY, 0, 0, 0);
+        rig.blockScrapBBowlY = restYOn(rig.blockScrapB, WS.bowlFloorY, 0, 0, 0);
+        scene.add(rig.blockScrapA, rig.blockScrapB);
+      }
+    } else if (isRadial) {
+      const bumpTex = makeSkinBumpTexture();
+      const skinTex =
+        kind === 'onion'
+          ? variety === 'yellow'
+            ? makeYellowOnionSkinTexture()
+            : variety === 'white'
+              ? makeWhiteOnionSkinTexture()
+              : makeOnionSkinTexture()
+          : kind === 'potato' ? makePotatoSkinTexture()
+          : kind === 'mango' ? makeMangoSkinTexture()
+          : kind === 'bell-pepper' ? makeBellPepperSkinTexture()
+          : kind === 'orange' ? makeOrangeSkinTexture()
+          : kind === 'lemon' ? makeLemonSkinTexture()
+          : null;
+      const fleshTex =
+        kind === 'onion'
+          ? variety === 'yellow'
+            ? makeYellowOnionFleshTexture()
+            : variety === 'white'
+              ? makeWhiteOnionFleshTexture()
+              : makeOnionFleshTexture()
+          : kind === 'potato' ? makePotatoFleshTexture()
+          : kind === 'mango' ? makeMangoFleshTexture()
+          : kind === 'bell-pepper' ? makeBellPepperFleshTexture()
+          : kind === 'orange' ? makeOrangeFleshTexture()
+          : kind === 'lemon' ? makeLemonFleshTexture()
+          : makeTomatoFleshTexture();
+      disposableTex.push(bumpTex, fleshTex);
+      if (skinTex) disposableTex.push(skinTex);
+      const isGlossy = kind === 'tomato' || kind === 'bell-pepper';
+      const isCitrus = kind === 'orange' || kind === 'lemon';
+      const skinMat = new THREE.MeshPhysicalMaterial({
+        color: kind === 'tomato' ? '#cf2f1f' : '#ffffff',
+        ...(skinTex ? { map: skinTex } : {}),
+        roughness: isGlossy ? 0.16 : isCitrus ? 0.42 : kind === 'potato' ? 0.72 : kind === 'mango' ? 0.3 : 0.38,
+        bumpMap: bumpTex,
+        bumpScale: isCitrus ? 0.022 : isGlossy ? 0.007 : 0.014,
+        clearcoat: isGlossy ? 0.86 : kind === 'mango' ? 0.42 : isCitrus ? 0.34 : kind === 'onion' ? 0.18 : 0.04,
+        clearcoatRoughness: isCitrus ? 0.24 : 0.14,
+      });
+      const fleshMat = new THREE.MeshPhysicalMaterial({
+        map: fleshTex,
+        roughness: isGlossy || isCitrus ? 0.18 : kind === 'mango' ? 0.24 : kind === 'potato' ? 0.56 : 0.32,
+        clearcoat: isGlossy || isCitrus ? 0.62 : kind === 'mango' ? 0.46 : kind === 'onion' ? 0.2 : 0.08,
+        clearcoatRoughness: 0.16,
       });
       disposableMat.push(skinMat, fleshMat);
       rig.halfRightGrp = new THREE.Group();
       rig.halfLeftGrp = new THREE.Group();
       scene.add(rig.halfRightGrp, rig.halfLeftGrp);
-      for (let i = 0; i < 6; i++) {
-        const th0 = (i * Math.PI) / 3;
-        const th1 = ((i + 1) * Math.PI) / 3;
+      const perHalf = activeCutMode === 'pole-to-pole' ? 4 : 3;
+      const totalSlices = perHalf * 2;
+      const sliceStep = (Math.PI * 2) / totalSlices;
+      for (let i = 0; i < totalSlices; i++) {
+        const th0 = i * sliceStep;
+        const th1 = (i + 1) * sliceStep;
         const w =
           kind === 'tomato' ? buildTomatoWedge(th0, th1, skinMat, fleshMat)
           : kind === 'onion' ? buildOnionWedge(th0, th1, skinMat, fleshMat)
-          : buildPotatoWedge(th0, th1, skinMat, fleshMat);
-        (i < 3 ? rig.halfRightGrp : rig.halfLeftGrp).add(w);
+          : kind === 'potato' ? buildPotatoWedge(th0, th1, skinMat, fleshMat)
+          : kind === 'mango' ? buildMangoWedge(th0, th1, skinMat, fleshMat)
+          : kind === 'bell-pepper' ? buildBellPepperWedge(th0, th1, skinMat, fleshMat)
+          : kind === 'orange' ? buildOrangeWedge(th0, th1, skinMat, fleshMat)
+          : buildLemonWedge(th0, th1, skinMat, fleshMat);
+        (i < perHalf ? rig.halfRightGrp : rig.halfLeftGrp).add(w);
         rig.wedges.push(w);
-        const q = buildWedgeFlatQuat(th0, TRAY_SLOTS[i].yaw);
+        const yaw = activeCutMode === 'pole-to-pole' ? 0 : TRAY_SLOTS[i].yaw;
+        const q = buildWedgeFlatQuat(th0, yaw);
         rig.restQuats.push(q);
         rig.wedgeBoardOff.push(placeCenteredOn(w, q, WS.boardTopY));
         rig.wedgeTrayOff.push(placeCenteredOn(w, q, WS.trayFloorY));
@@ -303,14 +526,26 @@ export function ProduceCut3D({
         rig.calyxBowlOff = placeCenteredOn(rig.calyxOrTip, new THREE.Quaternion().setFromEuler(new THREE.Euler(1.12, 0.65 * mirrorSign, 0)), WS.bowlFloorY);
         scene.add(rig.calyxOrTip);
       } else if (kind === 'onion') {
-        const { tip, peel } = buildOnionTipAndPeel();
+        const { tip, peel } = buildOnionTipAndPeel(variety);
         rig.calyxOrTip = tip;
         rig.calyxBowlOff = placeCenteredOn(tip, new THREE.Quaternion().setFromEuler(new THREE.Euler(1.12, 0.65 * mirrorSign, 0)), WS.bowlFloorY);
         rig.onionPeel = peel;
         rig.onionPeelBowlOff = placeCenteredOn(peel, new THREE.Quaternion().setFromEuler(new THREE.Euler(1.1, 0.5, 0.25)), WS.bowlFloorY + 0.02);
         scene.add(tip, peel);
-      } else {
+      } else if (kind === 'potato') {
         rig.calyxOrTip = buildPotatoEyeScrap();
+        rig.calyxBowlOff = placeCenteredOn(rig.calyxOrTip, new THREE.Quaternion().setFromEuler(new THREE.Euler(1.12, 0.65 * mirrorSign, 0)), WS.bowlFloorY);
+        scene.add(rig.calyxOrTip);
+      } else if (kind === 'bell-pepper') {
+        rig.calyxOrTip = buildStemButton('#35682a', true);
+        rig.calyxBowlOff = placeCenteredOn(rig.calyxOrTip, new THREE.Quaternion().setFromEuler(new THREE.Euler(1.12, 0.65 * mirrorSign, 0)), WS.bowlFloorY);
+        scene.add(rig.calyxOrTip);
+      } else if (kind === 'mango') {
+        rig.calyxOrTip = buildStemButton('#5c4528', false);
+        rig.calyxBowlOff = placeCenteredOn(rig.calyxOrTip, new THREE.Quaternion().setFromEuler(new THREE.Euler(1.12, 0.65 * mirrorSign, 0)), WS.bowlFloorY);
+        scene.add(rig.calyxOrTip);
+      } else {
+        rig.calyxOrTip = buildStemButton('#4c7c32', false);
         rig.calyxBowlOff = placeCenteredOn(rig.calyxOrTip, new THREE.Quaternion().setFromEuler(new THREE.Euler(1.12, 0.65 * mirrorSign, 0)), WS.bowlFloorY);
         scene.add(rig.calyxOrTip);
       }
@@ -334,7 +569,7 @@ export function ProduceCut3D({
       }
       rig.carrotCrown = buildCarrotCrownWithStem(skinMat);
       rig.carrotCrownBowlY = restYOn(rig.carrotCrown, WS.bowlFloorY, 0, 0, 0);
-      rig.carrotTip = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.26, 18), skinMat);
+      rig.carrotTip = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.26, 20), skinMat);
       rig.carrotTip.rotation.z = -Math.PI / 2;
       rig.carrotTip.castShadow = true;
       rig.carrotTipBowlY = restYOn(rig.carrotTip, WS.bowlFloorY, 0, 0, -Math.PI / 2);
@@ -342,46 +577,95 @@ export function ProduceCut3D({
       rig.carrotShaveBowlY = restYOn(rig.carrotShave, WS.bowlFloorY + 0.01, 0.06, 0.35, 0.02);
       scene.add(rig.carrotCrown, rig.carrotTip, rig.carrotShave);
     } else {
+      const isTomatoRounds = kind === 'tomato' && activeCutMode === 'rounds';
       const isCuke = kind === 'cucumber';
-      const skinTex = isCuke ? makeCucumberSkinTexture() : makeDaikonSkinTexture();
-      const fleshTex = isCuke ? makeCucumberFleshTexture() : makeDaikonFleshTexture();
+      const isZuke = kind === 'zucchini';
+      const isEgg = kind === 'eggplant';
+      const skinTex =
+        isTomatoRounds ? null
+        : isCuke ? makeCucumberSkinTexture()
+        : isZuke ? makeZucchiniSkinTexture()
+        : isEgg ? makeEggplantSkinTexture()
+        : makeDaikonSkinTexture();
+      const fleshTex =
+        isTomatoRounds ? makeTomatoFleshTexture()
+        : isCuke ? makeCucumberFleshTexture()
+        : isZuke ? makeZucchiniFleshTexture()
+        : isEgg ? makeEggplantFleshTexture()
+        : makeDaikonFleshTexture();
       const bumpTex = makeSkinBumpTexture();
-      disposableTex.push(skinTex, fleshTex, bumpTex);
+      disposableTex.push(fleshTex, bumpTex);
+      if (skinTex) disposableTex.push(skinTex);
       const skinMat = new THREE.MeshPhysicalMaterial({
-        map: skinTex,
+        color: isTomatoRounds ? '#cf2f1f' : '#ffffff',
+        ...(skinTex ? { map: skinTex } : {}),
         bumpMap: bumpTex,
-        bumpScale: isCuke ? 0.014 : 0.008,
-        roughness: isCuke ? 0.26 : 0.36,
-        clearcoat: isCuke ? 0.42 : 0.14,
+        bumpScale: isTomatoRounds ? 0.007 : isCuke ? 0.014 : isZuke ? 0.011 : isEgg ? 0.005 : 0.008,
+        roughness: isTomatoRounds ? 0.16 : isEgg ? 0.14 : isCuke ? 0.26 : isZuke ? 0.3 : 0.36,
+        clearcoat: isTomatoRounds ? 0.86 : isEgg ? 0.88 : isCuke ? 0.42 : isZuke ? 0.34 : 0.14,
+        clearcoatRoughness: isEgg ? 0.1 : 0.2,
       });
       const fleshMat = new THREE.MeshPhysicalMaterial({
         map: fleshTex,
-        roughness: isCuke ? 0.18 : 0.22,
-        clearcoat: isCuke ? 0.48 : 0.28,
+        roughness: isTomatoRounds ? 0.18 : isEgg ? 0.62 : isCuke ? 0.18 : isZuke ? 0.32 : 0.22,
+        clearcoat: isTomatoRounds ? 0.62 : isEgg ? 0.06 : isCuke ? 0.48 : isZuke ? 0.22 : 0.28,
       });
       disposableMat.push(skinMat, fleshMat);
-      const rad = isCuke ? 0.33 : 0.36;
-      for (let i = 0; i < 6; i++) {
-        const sl = isCuke
-          ? buildCucumberSlab(DAIKON_STOPS[i], DAIKON_STOPS[i + 1], rad, 1, skinMat, fleshMat)
-          : buildDaikonSlab(DAIKON_STOPS[i], DAIKON_STOPS[i + 1], rad, 1, skinMat, fleshMat);
-        scene.add(sl);
-        rig.daikonFront.push(sl);
-        rig.daikonFrontBoardY.push(restYOn(sl, WS.boardTopY, -Math.PI / 2, 0, 0));
-        rig.daikonTrayMoonOff.push(placeCenteredOn(sl, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2)), WS.trayFloorY));
+      const rad = isTomatoRounds ? 0.52 : isCuke ? 0.33 : isZuke ? 0.34 : isEgg ? 0.35 : 0.36;
+      const flute = isCuke ? 0.045 : isZuke ? 0.025 : 0;
+
+      if (activeCutMode === 'rounds') {
+        const stops = isTomatoRounds
+          ? [-0.96, -0.64, -0.32, 0.0, 0.32, 0.64, 0.96]
+          : DAIKON_STOPS;
+        const radFn = isTomatoRounds
+          ? (x: number) => 0.52 * Math.sqrt(Math.max(0.24, 1 - Math.pow(x / 1.08, 2) * 0.78))
+          : () => rad;
+        for (let i = 0; i < 6; i++) {
+          const coin = buildCylinderRound(stops[i], stops[i + 1], radFn, skinMat, fleshMat, flute);
+          scene.add(coin);
+          rig.daikonFront.push(coin);
+          rig.daikonFrontBoardY.push(restYOn(coin, WS.boardTopY, 0, 0, 0));
+          rig.daikonTrayMoonOff.push(placeCenteredOn(coin, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2)), WS.trayFloorY));
+        }
+        const capRad = isTomatoRounds ? radFn(-0.96) : rad;
+        const crownStemColor = isTomatoRounds ? '#3c7a2e' : isEgg ? '#3e542a' : isZuke ? '#486e2d' : isCuke ? '#3e6e2e' : '#749c54';
+        rig.daikonCrown = buildCylinderEndCap(capRad, skinMat, crownStemColor, isEgg || isTomatoRounds);
+        rig.daikonCrownBowlY = restYOn(rig.daikonCrown, WS.bowlFloorY, 0, 0, 0);
+        rig.daikonTail = buildCylinderEndCap(capRad * 0.98, skinMat);
+        rig.daikonTail.rotation.y = Math.PI;
+        rig.daikonTailBowlY = restYOn(rig.daikonTail, WS.bowlFloorY, 0, Math.PI, 0);
+        scene.add(rig.daikonCrown, rig.daikonTail);
+      } else {
+        const isBias = activeCutMode === 'bias-halfmoon' || activeCutMode === 'pai-smash';
+        const biasSlopes = [0, BIAS_SLOPE, BIAS_SLOPE, 0, BIAS_SLOPE, BIAS_SLOPE, 0];
+        const makeSlab = (x0: number, x1: number, sz: 1 | -1, idx?: number) => {
+          if (isBias && idx !== undefined) {
+            return buildObliqueHalfMoonSlab(x0, x1, biasSlopes[idx], biasSlopes[idx + 1], rad, sz, skinMat, fleshMat, flute);
+          }
+          return isCuke ? buildCucumberSlab(x0, x1, rad, sz, skinMat, fleshMat)
+            : isZuke ? buildZucchiniSlab(x0, x1, rad, sz, skinMat, fleshMat)
+            : isEgg ? buildEggplantSlab(x0, x1, rad, sz, skinMat, fleshMat)
+            : buildDaikonSlab(x0, x1, rad, sz, skinMat, fleshMat);
+        };
+        for (let i = 0; i < 6; i++) {
+          const sl = makeSlab(DAIKON_STOPS[i], DAIKON_STOPS[i + 1], 1, i);
+          scene.add(sl);
+          rig.daikonFront.push(sl);
+          rig.daikonFrontBoardY.push(restYOn(sl, WS.boardTopY, -Math.PI / 2, 0, 0));
+          rig.daikonTrayMoonOff.push(placeCenteredOn(sl, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2)), WS.trayFloorY));
+        }
+        rig.daikonBackL = makeSlab(-1.08, 0, -1);
+        rig.daikonBackR = makeSlab(0, 1.08, -1);
+        rig.daikonReserveY = restYOn(rig.daikonBackL, WS.boardTopY, Math.PI / 2, 0, 0);
+        const crownStemColor = isEgg ? '#3e542a' : isZuke ? '#486e2d' : isCuke ? '#3e6e2e' : '#749c54';
+        rig.daikonCrown = buildCylinderEndCap(rad, skinMat, crownStemColor, isEgg);
+        rig.daikonCrownBowlY = restYOn(rig.daikonCrown, WS.bowlFloorY, 0, 0, 0);
+        rig.daikonTail = buildCylinderEndCap(rad * 0.98, skinMat);
+        rig.daikonTail.rotation.y = Math.PI;
+        rig.daikonTailBowlY = restYOn(rig.daikonTail, WS.bowlFloorY, 0, Math.PI, 0);
+        scene.add(rig.daikonBackL, rig.daikonBackR, rig.daikonCrown, rig.daikonTail);
       }
-      rig.daikonBackL = isCuke ? buildCucumberSlab(-1.08, 0, rad, -1, skinMat, fleshMat) : buildDaikonSlab(-1.08, 0, rad, -1, skinMat, fleshMat);
-      rig.daikonBackR = isCuke ? buildCucumberSlab(0, 1.08, rad, -1, skinMat, fleshMat) : buildDaikonSlab(0, 1.08, rad, -1, skinMat, fleshMat);
-      rig.daikonReserveY = restYOn(rig.daikonBackL, WS.boardTopY, Math.PI / 2, 0, 0);
-      rig.daikonCrown = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad * 0.94, 0.14, 24), skinMat);
-      rig.daikonCrown.rotation.z = Math.PI / 2;
-      rig.daikonCrown.castShadow = true;
-      rig.daikonCrownBowlY = restYOn(rig.daikonCrown, WS.bowlFloorY, 0, 0, Math.PI / 2);
-      rig.daikonTail = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.96, rad * 0.88, 0.14, 24), skinMat);
-      rig.daikonTail.rotation.z = Math.PI / 2;
-      rig.daikonTail.castShadow = true;
-      rig.daikonTailBowlY = restYOn(rig.daikonTail, WS.bowlFloorY, 0, 0, Math.PI / 2);
-      scene.add(rig.daikonBackL, rig.daikonBackR, rig.daikonCrown, rig.daikonTail);
     }
 
     const resize = () => {
@@ -486,7 +770,7 @@ export function ProduceCut3D({
       renderer.dispose();
       if (renderer.domElement.parentElement === container) container.removeChild(renderer.domElement);
     };
-  }, [leftHanded, kind, spec.knifeStyle, spec.juiceHex, retryNonce]);
+  }, [leftHanded, kind, activeCutMode, variety, activeKnifeStyle, spec.juiceHex, retryNonce]);
 
   const handleCanvasKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'ArrowRight' || e.key === ' ') {
@@ -509,11 +793,22 @@ export function ProduceCut3D({
   };
 
   return (
-    <div className="produce-3d-shell is-light">
+    <div className="produce-3d-shell is-dark">
       <div className="produce-3d-topbar">
         <span className="tomato-3d-pill mono">
-          <span className="tomato-3d-dot" style={{ background: spec.accentHex }} aria-hidden="true" />
-          3D · {spec.badge} · {stage + 1}/{TOTAL_STAGES}
+          <span
+            className="tomato-3d-dot"
+            style={{
+              background:
+                kind === 'onion' && variety === 'yellow'
+                  ? '#d4953f'
+                  : kind === 'onion' && variety === 'white'
+                    ? '#e2dcd0'
+                    : spec.accentHex,
+            }}
+            aria-hidden="true"
+          />
+          3D · {badgeText} · {stage + 1}/{TOTAL_STAGES}
         </span>
         <div className="tomato-3d-cams" role="group" aria-label="Camera angle">
           <button
@@ -565,14 +860,14 @@ export function ProduceCut3D({
             onDoubleClick={onCanvasClick}
             onKeyDown={handleCanvasKeyDown}
             role="region"
-            aria-label={`Interactive 3D ${spec.title} workstation, stage ${stage + 1} of ${TOTAL_STAGES}: ${stageSpec.label}. Drag to orbit, or use Left/Right arrows and keys 1-3 for camera angles.`}
+            aria-label={`Interactive 3D ${badgeText} workstation, stage ${stage + 1} of ${TOTAL_STAGES}: ${stageSpec.label}. Drag to orbit, or use Left/Right arrows and keys 1-3 for camera angles.`}
           />
         )}
       </div>
 
       {showStageBar && (
-        <div className="produce-3d-stages" role="tablist" aria-label={`${spec.title} start-to-finish stages`}>
-          {spec.stages.map((st) => (
+        <div className="produce-3d-stages" role="tablist" aria-label={`${badgeText} start-to-finish stages`}>
+          {stages.map((st) => (
             <button
               key={st.index}
               type="button"

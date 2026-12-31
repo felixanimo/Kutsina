@@ -133,17 +133,17 @@ function makeCounterTexture(leftHanded: boolean): THREE.CanvasTexture {
   c.width = W; c.height = H;
   const ctx = c.getContext('2d')!;
 
-  // Honed warm travertine-limestone countertop with subtle veining
+  // Honed dark basalt / smoked slate studio countertop with subtle mineral veining
   const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#f2ebe0');
-  bg.addColorStop(0.5, '#eae0d1');
-  bg.addColorStop(1, '#dfd3c0');
+  bg.addColorStop(0, '#27221d');
+  bg.addColorStop(0.5, '#1e1a16');
+  bg.addColorStop(1, '#161310');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
   for (let v = 0; v < 9; v++) {
-    ctx.strokeStyle = `rgba(148, 128, 102, ${0.045 + (v % 3) * 0.018})`;
-    ctx.lineWidth = 2 + (v % 3) * 1.5;
+    ctx.strokeStyle = `rgba(222, 204, 178, ${0.032 + (v % 3) * 0.014})`;
+    ctx.lineWidth = 2 + (v % 3) * 1.4;
     ctx.beginPath();
     const y0 = (v / 9) * H + 20;
     ctx.moveTo(0, y0);
@@ -153,24 +153,24 @@ function makeCounterTexture(leftHanded: boolean): THREE.CanvasTexture {
   for (let i = 0; i < 420; i++) {
     const x = (i * 97) % W;
     const y = (i * 151) % H;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(130,112,92,0.045)' : 'rgba(255,252,246,0.14)';
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(244, 211, 140, 0.045)' : 'rgba(12, 10, 8, 0.22)';
     ctx.fillRect(x, y, 2 + (i % 5), 1 + (i % 2));
   }
 
   const m = leftHanded ? -1 : 1;
   const wx = (x: number) => ((x + WS.counterW / 2) / WS.counterW) * W;
   const wz = (z: number) => ((z + WS.counterD / 2) / WS.counterD) * H;
-  const stamp = (text: string, x: number, z: number, color = 'rgba(64, 50, 38, 0.84)') => {
+  const stamp = (text: string, x: number, z: number, color = 'rgba(244, 211, 140, 0.86)') => {
     ctx.fillStyle = color;
     ctx.font = '700 13px ui-monospace, SFMono-Regular, monospace';
     ctx.textAlign = 'center';
     ctx.fillText(text, wx(x), wz(z));
   };
 
-  stamp('1 · SCRAP BOWL', WS.bowlX * m, WS.bowlZ + WS.bowlOuterR + 0.36, 'rgba(128, 54, 34, 0.88)');
-  stamp('2 · CUTTING BOARD', 0, WS.boardZ + WS.boardD / 2 + 0.46);
-  stamp('3 · PREP TRAY', WS.trayX * m, WS.trayZ - WS.trayD / 2 - 0.24, 'rgba(38, 76, 54, 0.88)');
-  stamp('4 · KNIFE REST · EDGE AWAY', WS.restX * m, WS.restZ + 0.48, 'rgba(28, 25, 23, 0.84)');
+  stamp('1 · SCRAP BOWL', WS.bowlX * m, WS.bowlZ + WS.bowlOuterR + 0.36, 'rgba(242, 152, 126, 0.92)');
+  stamp('2 · CUTTING BOARD', 0, WS.boardZ + WS.boardD / 2 + 0.46, 'rgba(244, 211, 140, 0.9)');
+  stamp('3 · PREP TRAY', WS.trayX * m, WS.trayZ - WS.trayD / 2 - 0.24, 'rgba(146, 224, 178, 0.9)');
+  stamp('4 · KNIFE REST · EDGE AWAY', WS.restX * m, WS.restZ + 0.48, 'rgba(232, 220, 200, 0.86)');
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -217,15 +217,16 @@ export function buildWorkstation(leftHanded: boolean, juiceHex = '#d64532'): Wor
   });
   materials.push(towelMat);
   const towelGeo = new THREE.ExtrudeGeometry(roundedRectShape(WS.boardW + 0.36, WS.boardD + 0.36, 0.16), {
-    depth: 0.026,
+    depth: 0.024,
     bevelEnabled: true,
-    bevelThickness: 0.012,
-    bevelSize: 0.018,
+    bevelThickness: 0.008,
+    bevelSize: 0.016,
     bevelSegments: 2,
   });
   towelGeo.rotateX(Math.PI / 2);
   const towel = new THREE.Mesh(towelGeo, towelMat);
-  towel.position.set(0, WS.counterY + 0.038, WS.boardZ);
+  // Bottom sits flush at WS.counterY (-0.26), top sits flush at WS.towelTopY (-0.22)
+  towel.position.set(0, WS.counterY + 0.032, WS.boardZ);
   towel.receiveShadow = true;
   group.add(towel);
 
@@ -245,36 +246,38 @@ export function buildWorkstation(leftHanded: boolean, juiceHex = '#d64532'): Wor
   materials.push(walnutMat, mapleTopMat, mapleSideMat);
 
   const walnutGeo = new THREE.ExtrudeGeometry(roundedRectShape(WS.boardW + 0.2, WS.boardD + 0.2, 0.18), {
-    depth: 0.12,
+    depth: 0.116,
     bevelEnabled: true,
-    bevelThickness: 0.018,
-    bevelSize: 0.022,
+    bevelThickness: 0.014,
+    bevelSize: 0.02,
     bevelSegments: 2,
   });
   walnutGeo.rotateX(Math.PI / 2);
   const walnutBase = new THREE.Mesh(walnutGeo, walnutMat);
-  walnutBase.position.set(0, -0.072, WS.boardZ);
+  // Bottom sits flush on towel top (-0.22), top sits flush at -0.076
+  walnutBase.position.set(0, -0.09, WS.boardZ);
   walnutBase.castShadow = true;
   walnutBase.receiveShadow = true;
   group.add(walnutBase);
 
-  // Beveled rounded maple slab + crisp UV-mapped top plate at exact y = 0.0
+  // Beveled rounded maple slab + crisp UV-mapped top plate flush at y = 0.0 (zero micro-gap!)
   const mapleBodyGeo = new THREE.ExtrudeGeometry(roundedRectShape(WS.boardW - 0.04, WS.boardD - 0.04, 0.14), {
-    depth: WS.boardH - 0.018,
+    depth: 0.056,
     bevelEnabled: true,
-    bevelThickness: 0.014,
-    bevelSize: 0.018,
+    bevelThickness: 0.01,
+    bevelSize: 0.016,
     bevelSegments: 2,
   });
   mapleBodyGeo.rotateX(Math.PI / 2);
   const mapleBody = new THREE.Mesh(mapleBodyGeo, mapleSideMat);
-  mapleBody.position.set(0, -0.016, WS.boardZ);
+  // Bottom sits flush on walnut top (-0.076), top sits flush at y = 0.0
+  mapleBody.position.set(0, -0.01, WS.boardZ);
   mapleBody.receiveShadow = true;
   group.add(mapleBody);
 
   const mapleSurface = new THREE.Mesh(new THREE.PlaneGeometry(WS.boardW - 0.08, WS.boardD - 0.08), mapleTopMat);
   mapleSurface.rotation.x = -Math.PI / 2;
-  mapleSurface.position.set(0, WS.boardTopY, WS.boardZ);
+  mapleSurface.position.set(0, WS.boardTopY + 0.0006, WS.boardZ);
   mapleSurface.receiveShadow = true;
   group.add(mapleSurface);
 

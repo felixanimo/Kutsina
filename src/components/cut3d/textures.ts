@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+﻿import * as THREE from 'three';
 
 function finalizeAlbedo(c: HTMLCanvasElement, repeat = false): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(c);
@@ -647,6 +647,327 @@ export function makeCucumberFleshTexture(): THREE.CanvasTexture {
       ctx.stroke();
     }
     ctx.restore();
+  }
+  return finalizeAlbedo(c);
+}
+
+/* ---------------------------------------------------------------------
+   6 NEW PRODUCE PBR ALBEDO TEXTURES (Mango, Bell Pepper, Orange, Lemon, Zucchini, Eggplant)
+   --------------------------------------------------------------------- */
+
+export function makeMangoSkinTexture(): THREE.CanvasTexture {
+  const S = 512;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createLinearGradient(0, 0, 0, S);
+  g.addColorStop(0, '#e07a24');
+  g.addColorStop(0.28, '#f4ac28');
+  g.addColorStop(0.72, '#f8c134');
+  g.addColorStop(1, '#d89b1e');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  // Warm coral blush shoulder & tiny golden lenticel dots
+  const blush = ctx.createRadialGradient(S * 0.38, S * 0.72, 24, S * 0.38, S * 0.72, S * 0.42);
+  blush.addColorStop(0, 'rgba(218, 72, 42, 0.38)');
+  blush.addColorStop(1, 'rgba(218, 72, 42, 0)');
+  ctx.fillStyle = blush;
+  ctx.fillRect(0, 0, S, S);
+  for (let i = 0; i < 240; i++) {
+    const x = (i * 83) % S;
+    const y = (i * 139) % S;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(136, 78, 22, 0.24)' : 'rgba(255, 242, 186, 0.32)';
+    ctx.beginPath(); ctx.arc(x, y, 1.1 + (i % 3) * 0.45, 0, Math.PI * 2); ctx.fill();
+  }
+  return finalizeAlbedo(c);
+}
+
+export function makeMangoFleshTexture(): THREE.CanvasTexture {
+  const S = 512;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createRadialGradient(S * 0.14, S * 0.5, 18, S * 0.2, S * 0.5, S * 0.88);
+  g.addColorStop(0, '#f8e6a6');
+  g.addColorStop(0.24, '#ffc636');
+  g.addColorStop(0.76, '#f6a818');
+  g.addColorStop(0.95, '#e88d12');
+  g.addColorStop(1, '#cf7010');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  // Subtle juicy fibrous lines radiating from the flat pit edge
+  ctx.strokeStyle = 'rgba(255, 232, 148, 0.34)';
+  ctx.lineWidth = 2.2;
+  for (let i = 0; i < 36; i++) {
+    const y = (i / 36) * S;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.quadraticCurveTo(S * 0.5, y + Math.sin(i * 0.6) * 14, S, y + (i - 18) * 1.4);
+    ctx.stroke();
+  }
+  return finalizeAlbedo(c);
+}
+
+export function makeBellPepperSkinTexture(): THREE.CanvasTexture {
+  const S = 512;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createLinearGradient(0, 0, 0, S);
+  g.addColorStop(0, '#a81c16');
+  g.addColorStop(0.45, '#d4291d');
+  g.addColorStop(0.85, '#c42118');
+  g.addColorStop(1, '#8f1812');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  for (let i = 0; i < 8; i++) {
+    const x = (i / 8) * S;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 160, 130, 0.1)' : 'rgba(92, 12, 10, 0.14)';
+    ctx.fillRect(x, 0, S / 16, S);
+  }
+  return finalizeAlbedo(c);
+}
+
+export function makeBellPepperFleshTexture(): THREE.CanvasTexture {
+  const S = 512;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d')!;
+  // Crisp ruby outer wall + pale glossy inner cavity + white pith rib & golden seeds near core
+  const g = ctx.createLinearGradient(0, 0, S, 0);
+  g.addColorStop(0, '#faf0e2');
+  g.addColorStop(0.18, '#f6ded4');
+  g.addColorStop(0.55, '#eb604e');
+  g.addColorStop(0.86, '#d92f22');
+  g.addColorStop(1, '#a81c14');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  // Seed cluster near upper core
+  for (let i = 0; i < 14; i++) {
+    const x = 34 + (i % 3) * 26 + ((i * 7) % 10);
+    const y = S * 0.28 + Math.floor(i / 3) * 34;
+    ctx.fillStyle = '#f6df96';
+    ctx.beginPath(); ctx.ellipse(x, y, 11, 8, (i % 4) * 0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(180, 136, 56, 0.48)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  }
+  return finalizeAlbedo(c);
+}
+
+function makeCitrusSkinTexture(topHex: string, midHex: string, botHex: string, poreHex: string): THREE.CanvasTexture {
+  const S = 512;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createLinearGradient(0, 0, 0, S);
+  g.addColorStop(0, topHex);
+  g.addColorStop(0.5, midHex);
+  g.addColorStop(1, botHex);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  for (let i = 0; i < 640; i++) {
+    const x = (i * 73 + (i % 9) * 17) % S;
+    const y = (i * 131 + (i % 7) * 13) % S;
+    ctx.fillStyle = i % 2 === 0 ? poreHex : 'rgba(255, 250, 224, 0.22)';
+    ctx.beginPath(); ctx.arc(x, y, 1.4 + (i % 3) * 0.65, 0, Math.PI * 2); ctx.fill();
+  }
+  return finalizeAlbedo(c);
+}
+
+function makeCitrusFleshTexture(fleshBright: string, fleshDeep: string, rimHex: string): THREE.CanvasTexture {
+  const S = 512;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createRadialGradient(S * 0.08, S * 0.5, 16, S * 0.08, S * 0.5, S * 0.92);
+  g.addColorStop(0, '#fffaf0');
+  g.addColorStop(0.12, fleshBright);
+  g.addColorStop(0.76, fleshDeep);
+  g.addColorStop(0.84, '#fbf5e8');
+  g.addColorStop(0.94, '#f6ebd4');
+  g.addColorStop(1, rimHex);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  // Crisp radial white citrus segment walls + translucent vesicles
+  ctx.strokeStyle = 'rgba(255, 250, 236, 0.85)';
+  ctx.lineWidth = 6;
+  for (let i = -3; i <= 3; i++) {
+    const a = (i / 4) * Math.PI * 0.44;
+    ctx.beginPath();
+    ctx.moveTo(S * 0.06, S * 0.5);
+    ctx.lineTo(S * 0.06 + Math.cos(a) * S * 0.84, S * 0.5 + Math.sin(a) * S * 0.84);
+    ctx.stroke();
+  }
+  return finalizeAlbedo(c);
+}
+
+export function makeOrangeSkinTexture(): THREE.CanvasTexture {
+  return makeCitrusSkinTexture('#d96810', '#f38c1c', '#d86e12', 'rgba(154, 62, 8, 0.28)');
+}
+
+export function makeOrangeFleshTexture(): THREE.CanvasTexture {
+  return makeCitrusFleshTexture('#ffb238', '#f07d14', '#d86810');
+}
+
+export function makeLemonSkinTexture(): THREE.CanvasTexture {
+  return makeCitrusSkinTexture('#d6b820', '#f5dc42', '#d2b21c', 'rgba(156, 128, 18, 0.24)');
+}
+
+export function makeLemonFleshTexture(): THREE.CanvasTexture {
+  return makeCitrusFleshTexture('#fff4a4', '#ebd246', '#d8ba24');
+}
+
+export function makeZucchiniSkinTexture(): THREE.CanvasTexture {
+  const S = 512;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createLinearGradient(0, 0, 0, S);
+  g.addColorStop(0, '#1e4220');
+  g.addColorStop(0.5, '#2d5c2b');
+  g.addColorStop(1, '#234a24');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  for (let i = 0; i < 420; i++) {
+    const x = (i * 89) % S;
+    const y = (i * 151) % S;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(166, 206, 122, 0.28)' : 'rgba(20, 44, 20, 0.24)';
+    ctx.beginPath(); ctx.ellipse(x, y, 3.2, 1.4, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  return finalizeAlbedo(c);
+}
+
+export function makeZucchiniFleshTexture(): THREE.CanvasTexture {
+  const S = 512;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createRadialGradient(S / 2, S / 2, 16, S / 2, S / 2, S * 0.49);
+  g.addColorStop(0, '#f3f2dc');
+  g.addColorStop(0.58, '#eff0d8');
+  g.addColorStop(0.88, '#dce6c0');
+  g.addColorStop(0.95, '#3b6f36');
+  g.addColorStop(1, '#1e4220');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    ctx.fillStyle = '#fbfae6';
+    ctx.beginPath();
+    ctx.ellipse(S / 2 + Math.cos(a) * 68, S / 2 + Math.sin(a) * 68, 16, 7, a, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  return finalizeAlbedo(c);
+}
+
+export function makeEggplantSkinTexture(): THREE.CanvasTexture {
+  const S = 512;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createLinearGradient(0, 0, 0, S);
+  g.addColorStop(0, '#2c1438');
+  g.addColorStop(0.42, '#4a225c');
+  g.addColorStop(0.82, '#3a1a4a');
+  g.addColorStop(1, '#251030');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  for (let i = 0; i < 12; i++) {
+    const y = (i / 12) * S;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(136, 86, 168, 0.08)' : 'rgba(20, 8, 28, 0.14)';
+    ctx.fillRect(0, y, S, 18);
+  }
+  return finalizeAlbedo(c);
+}
+
+export function makeEggplantFleshTexture(): THREE.CanvasTexture {
+  const S = 512;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createRadialGradient(S / 2, S / 2, 18, S / 2, S / 2, S * 0.49);
+  g.addColorStop(0, '#f5f0dc');
+  g.addColorStop(0.68, '#ebe5ce');
+  g.addColorStop(0.92, '#d9d3b8');
+  g.addColorStop(0.96, '#582c6e');
+  g.addColorStop(1, '#2c1438');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  // Tiny spongy aubergine seed rings
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const rad = 76 + (i % 3) * 28;
+    ctx.fillStyle = 'rgba(176, 152, 102, 0.56)';
+    ctx.beginPath();
+    ctx.ellipse(S / 2 + Math.cos(a) * rad, S / 2 + Math.sin(a) * rad, 5.5, 3.2, a, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  return finalizeAlbedo(c);
+}
+
+export function makeYellowOnionSkinTexture(): THREE.CanvasTexture {
+  const S = 512;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createLinearGradient(0, 0, 0, S);
+  g.addColorStop(0, '#9e6322');
+  g.addColorStop(0.28, '#d4953f');
+  g.addColorStop(0.68, '#c58230');
+  g.addColorStop(1, '#824d18');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  for (let x = 0; x < S; x += 6) {
+    ctx.strokeStyle = x % 18 === 0 ? 'rgba(104,58,14,0.3)' : 'rgba(255,228,172,0.18)';
+    ctx.lineWidth = x % 18 === 0 ? 1.8 : 1;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.quadraticCurveTo(x + Math.sin(x * 0.04) * 5, S / 2, x, S);
+    ctx.stroke();
+  }
+  return finalizeAlbedo(c);
+}
+
+export function makeYellowOnionFleshTexture(): THREE.CanvasTexture {
+  const S = 512;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#fbf6e8';
+  ctx.fillRect(0, 0, S, S);
+  for (let r = 24; r < 248; r += 22) {
+    ctx.strokeStyle = r > 205 ? 'rgba(196,138,56,0.52)' : 'rgba(208,184,126,0.44)';
+    ctx.lineWidth = r > 205 ? 4 : 2.2;
+    ctx.beginPath();
+    ctx.arc(S / 2, S / 2, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  return finalizeAlbedo(c);
+}
+
+export function makeWhiteOnionSkinTexture(): THREE.CanvasTexture {
+  const S = 512;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createLinearGradient(0, 0, 0, S);
+  g.addColorStop(0, '#dbd4c6');
+  g.addColorStop(0.32, '#f6f3eb');
+  g.addColorStop(0.7, '#ede8dd');
+  g.addColorStop(1, '#cec6b6');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  for (let x = 0; x < S; x += 7) {
+    ctx.strokeStyle = x % 21 === 0 ? 'rgba(156,146,130,0.24)' : 'rgba(255,255,255,0.32)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, S);
+    ctx.stroke();
+  }
+  return finalizeAlbedo(c);
+}
+
+export function makeWhiteOnionFleshTexture(): THREE.CanvasTexture {
+  const S = 512;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#fcfbf7';
+  ctx.fillRect(0, 0, S, S);
+  for (let r = 24; r < 248; r += 22) {
+    ctx.strokeStyle = 'rgba(194,202,184,0.48)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(S / 2, S / 2, r, 0, Math.PI * 2);
+    ctx.stroke();
   }
   return finalizeAlbedo(c);
 }

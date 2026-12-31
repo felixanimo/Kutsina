@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { clamp01, lerp, smooth } from './builders';
-import type { Produce3DKind } from './types';
+import type { Cut3DMode, Produce3DKind } from './types';
 
 export const CARROT_STOPS = [-1.05, -0.7, -0.35, 0.0, 0.35, 0.7, 1.05];
 export const CARROT_SLOPES = [0, 0.46, -0.42, 0.46, -0.42, 0.46, 0];
 export const CARROT_FLOOR = -0.18;
 export const DAIKON_STOPS = [-1.08, -0.72, -0.36, 0.0, 0.36, 0.72, 1.08];
+export const BIAS_SLOPE = 0.45;
 
 // Off-board PREP TRAY 2x3 organized mise-en-place slots (relative to WS.trayX, WS.trayZ)
 export const TRAY_SLOTS = [
@@ -34,6 +35,7 @@ export interface CenterOffset {
 
 export interface CutSceneRig {
   kind: Produce3DKind;
+  cutMode: Cut3DMode;
   knife: THREE.Group;
   bladeMinOffset: number;
   knifeParkQuat: THREE.Quaternion;
@@ -79,6 +81,17 @@ export interface CutSceneRig {
   daikonCrownBowlY: number;
   daikonTail: THREE.Object3D | null;
   daikonTailBowlY: number;
+  // New recipe-accurate cut families (plank-stick, dice-grid, cheek-cube, hasselback)
+  blockPieces: THREE.Group[];
+  blockBoardOff: CenterOffset[];
+  blockTrayOff: CenterOffset[];
+  blockScrapA: THREE.Object3D | null;
+  blockScrapABowlY: number;
+  blockScrapB: THREE.Object3D | null;
+  blockScrapBBowlY: number;
+  hasselBase: THREE.Group | null;
+  hasselChopF: THREE.Mesh | null;
+  hasselChopB: THREE.Mesh | null;
 }
 
 export function buildKnifeParkQuat(mirror: number): THREE.Quaternion {

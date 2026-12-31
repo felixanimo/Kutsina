@@ -1,22 +1,38 @@
 import * as THREE from 'three';
 import {
+  buildBellPepperWedge,
   buildCalyxStem,
   buildCarrotChunk,
   buildCarrotCrownWithStem,
   buildCarrotShavePlank,
+  buildChopstickGuard,
   buildCucumberSlab,
+  buildCylinderEndCap,
+  buildCylinderRound,
   buildDaikonSlab,
+  buildEggplantSlab,
+  buildHasselbackFin,
   buildKnife3D,
+  buildLemonWedge,
+  buildMangoPit,
+  buildMangoWedge,
+  buildObliqueHalfMoonSlab,
   buildOnionTipAndPeel,
   buildOnionWedge,
+  buildOrangeWedge,
   buildPotatoEyeScrap,
   buildPotatoWedge,
+  buildProduceBlockPiece,
   buildSafetyReticle,
+  buildStemButton,
   buildTomatoWedge,
   buildWedgeFlatQuat,
+  buildZucchiniSlab,
   computeSignedVolume,
 } from '../src/components/cut3d/builders';
 import {
+  makeBellPepperFleshTexture,
+  makeBellPepperSkinTexture,
   makeBrushedSteelMaps,
   makeCarrotFleshTexture,
   makeCarrotSkinTexture,
@@ -25,11 +41,19 @@ import {
   makeDaikonFleshTexture,
   makeDaikonSkinTexture,
   makeDamascusRoughnessTexture,
+  makeEggplantFleshTexture,
+  makeEggplantSkinTexture,
   makeEndGrainMapleMaps,
+  makeLemonFleshTexture,
+  makeLemonSkinTexture,
   makeLinenTwillMaps,
+  makeMangoFleshTexture,
+  makeMangoSkinTexture,
   makeMoistureDecalTexture,
   makeOnionFleshTexture,
   makeOnionSkinTexture,
+  makeOrangeFleshTexture,
+  makeOrangeSkinTexture,
   makePotatoFleshTexture,
   makePotatoSkinTexture,
   makeScraperSteelTexture,
@@ -37,6 +61,12 @@ import {
   makeStonewareGlazeTexture,
   makeTomatoFleshTexture,
   makeTsuchimeBumpTexture,
+  makeWhiteOnionFleshTexture,
+  makeWhiteOnionSkinTexture,
+  makeYellowOnionFleshTexture,
+  makeYellowOnionSkinTexture,
+  makeZucchiniFleshTexture,
+  makeZucchiniSkinTexture,
 } from '../src/components/cut3d/textures';
 import { arcOverRim, buildWorkstation, placeCenteredOn, restYOn, restYOnQuat, WS } from '../src/components/cut3d/workstation';
 import {
@@ -49,7 +79,8 @@ import {
   TRAY_SLOTS,
   type CutSceneRig,
 } from '../src/components/cut3d/choreography';
-import { PRODUCE_3D_SPECS, TOTAL_STAGES, type Produce3DKind } from '../src/components/cut3d/types';
+import { BIAS_SLOPE } from '../src/components/cut3d/choreographyTypes';
+import { defaultCutModeForKind, PRODUCE_3D_SPECS, TOTAL_STAGES, type Cut3DMode, type Produce3DKind } from '../src/components/cut3d/types';
 
 (globalThis as Record<string, unknown>).document = {
   createElement: () => ({
@@ -80,6 +111,13 @@ function overlapVol(a: THREE.Box3, b: THREE.Box3, eps = 0.015): number {
   return ox > 0 && oy > 0 && oz > 0 ? ox * oy * oz : 0;
 }
 
+function boxGap(a: THREE.Box3, b: THREE.Box3): number {
+  const gx = Math.max(0, a.min.x - b.max.x, b.min.x - a.max.x);
+  const gy = Math.max(0, a.min.y - b.max.y, b.min.y - a.max.y);
+  const gz = Math.max(0, a.min.z - b.max.z, b.min.z - a.max.z);
+  return Math.hypot(gx, gy, gz);
+}
+
 function groupSignedVolume(group: THREE.Object3D): number {
   let total = 0;
   group.traverse((obj) => {
@@ -96,8 +134,8 @@ function check(ok: boolean, msg: string) {
   }
 }
 
-// GATE 1: Signed-volume & PBR ColorSpace Proof across ALL 6 Produce Models (36 solids)
-console.log('=== GATE 1: GEOMETRY (36 SOLIDS) & PBR COLORSPACE PROOF ===');
+// GATE 1: Signed-volume & PBR ColorSpace Proof across ALL 12 Produce Models (72 solids)
+console.log('=== GATE 1: GEOMETRY (72 SOLIDS) & PBR COLORSPACE PROOF ===');
 const mat = new THREE.MeshStandardMaterial();
 let solidCount = 0;
 for (let i = 0; i < 6; i++) {
@@ -107,9 +145,15 @@ for (let i = 0; i < 6; i++) {
     [`tomato[${i}]`, buildTomatoWedge(th0, th1, mat, mat)],
     [`onion[${i}]`, buildOnionWedge(th0, th1, mat, mat)],
     [`potato[${i}]`, buildPotatoWedge(th0, th1, mat, mat)],
+    [`mango[${i}]`, buildMangoWedge(th0, th1, mat, mat)],
+    [`bell-pepper[${i}]`, buildBellPepperWedge(th0, th1, mat, mat)],
+    [`orange[${i}]`, buildOrangeWedge(th0, th1, mat, mat)],
+    [`lemon[${i}]`, buildLemonWedge(th0, th1, mat, mat)],
     [`carrot[${i}]`, buildCarrotChunk(CARROT_STOPS[i], CARROT_SLOPES[i], CARROT_STOPS[i + 1], CARROT_SLOPES[i + 1], CARROT_FLOOR, mat, mat)],
     [`daikon[${i}]`, buildDaikonSlab(DAIKON_STOPS[i], DAIKON_STOPS[i + 1], 0.36, 1, mat, mat)],
     [`cucumber[${i}]`, buildCucumberSlab(DAIKON_STOPS[i], DAIKON_STOPS[i + 1], 0.33, 1, mat, mat)],
+    [`zucchini[${i}]`, buildZucchiniSlab(DAIKON_STOPS[i], DAIKON_STOPS[i + 1], 0.34, 1, mat, mat)],
+    [`eggplant[${i}]`, buildEggplantSlab(DAIKON_STOPS[i], DAIKON_STOPS[i + 1], 0.35, 1, mat, mat)],
   ];
   for (const [label, g] of pairs) {
     const v = groupSignedVolume(g);
@@ -119,11 +163,11 @@ for (let i = 0; i < 6; i++) {
     solidCount++;
   }
 }
-// Verify SRGB vs Linear (NoColorSpace) on all PBR texture factories
+
 const mapleM = makeEndGrainMapleMaps();
 const linenM = makeLinenTwillMaps();
 const steelM = makeBrushedSteelMaps();
-for (const [nm, t] of [
+const albedoList = [
   ['maple.map', mapleM.map], ['linen.map', linenM.map], ['steel.map', steelM.map],
   ['stoneware', makeStonewareGlazeTexture()], ['scraper', makeScraperSteelTexture()],
   ['tomatoFlesh', makeTomatoFleshTexture()], ['onionSkin', makeOnionSkinTexture()], ['onionFlesh', makeOnionFleshTexture()],
@@ -131,29 +175,56 @@ for (const [nm, t] of [
   ['daikonSkin', makeDaikonSkinTexture()], ['daikonFlesh', makeDaikonFleshTexture()],
   ['potatoSkin', makePotatoSkinTexture()], ['potatoFlesh', makePotatoFleshTexture()],
   ['cucumberSkin', makeCucumberSkinTexture()], ['cucumberFlesh', makeCucumberFleshTexture()],
-] as const) {
+  ['mangoSkin', makeMangoSkinTexture()], ['mangoFlesh', makeMangoFleshTexture()],
+  ['bellPepperSkin', makeBellPepperSkinTexture()], ['bellPepperFlesh', makeBellPepperFleshTexture()],
+  ['orangeSkin', makeOrangeSkinTexture()], ['orangeFlesh', makeOrangeFleshTexture()],
+  ['lemonSkin', makeLemonSkinTexture()], ['lemonFlesh', makeLemonFleshTexture()],
+  ['zucchiniSkin', makeZucchiniSkinTexture()], ['zucchiniFlesh', makeZucchiniFleshTexture()],
+  ['eggplantSkin', makeEggplantSkinTexture()], ['eggplantFlesh', makeEggplantFleshTexture()],
+  ['yellowOnionSkin', makeYellowOnionSkinTexture()], ['yellowOnionFlesh', makeYellowOnionFleshTexture()],
+  ['whiteOnionSkin', makeWhiteOnionSkinTexture()], ['whiteOnionFlesh', makeWhiteOnionFleshTexture()],
+] as const;
+for (const [nm, t] of albedoList) {
   check(t.colorSpace === THREE.SRGBColorSpace, `Albedo ${nm} must be SRGBColorSpace`);
 }
-for (const [nm, t] of [
+const linearList = [
   ['maple.bump', mapleM.bumpMap], ['maple.rough', mapleM.roughnessMap],
   ['linen.bump', linenM.bumpMap], ['steel.rough', steelM.roughnessMap],
   ['skinBump', makeSkinBumpTexture()], ['tsuchimeBump', makeTsuchimeBumpTexture()],
   ['damascusRough', makeDamascusRoughnessTexture()], ['moistureAlpha', makeMoistureDecalTexture()],
-] as const) {
+] as const;
+for (const [nm, t] of linearList) {
   check(t.colorSpace === THREE.NoColorSpace, `Linear data map ${nm} must be NoColorSpace`);
 }
-console.log(`  Checked ${solidCount} solids + 24 PBR texture color spaces (failures=${failures})`);
+console.log(`  Checked ${solidCount} solids + ${albedoList.length + linearList.length} PBR texture color spaces (failures=${failures})`);
 
-// GATE 2: Headless Box3 + Stage Continuity + Mirror Symmetry across ALL 6 produce & 8 stages
-console.log('=== GATE 2: HEADLESS BOX3 & CONTINUITY AUDIT (6 PRODUCE x 8 STAGES x MIRROR ±1) ===');
-const ALL_KINDS: Produce3DKind[] = ['tomato', 'onion', 'carrot', 'daikon', 'potato', 'cucumber'];
-for (const kind of ALL_KINDS) {
+// GATE 2: Headless Box3 + Stage Continuity + Zero Floating Attachments + Mirror Symmetry across ALL 12 produce + all recipe cut modes
+console.log('=== GATE 2: HEADLESS BOX3, GAP & CONTINUITY AUDIT (21 MODEL×MODE PAIRS x 8 STAGES x MIRROR ±1) ===');
+const ALL_KINDS: Produce3DKind[] = [
+  'tomato', 'onion', 'carrot', 'daikon', 'potato', 'cucumber',
+  'mango', 'bell-pepper', 'orange', 'lemon', 'zucchini', 'eggplant',
+];
+const AUDIT_CASES: Array<{ kind: Produce3DKind; cutMode: Cut3DMode }> = [
+  ...ALL_KINDS.map((kind) => ({ kind, cutMode: defaultCutModeForKind(kind) })),
+  { kind: 'onion', cutMode: 'pole-to-pole' },
+  { kind: 'daikon', cutMode: 'bias-halfmoon' },
+  { kind: 'zucchini', cutMode: 'rounds' },
+  { kind: 'tomato', cutMode: 'rounds' },
+  { kind: 'carrot', cutMode: 'plank-stick' },
+  { kind: 'carrot', cutMode: 'dice-grid' },
+  { kind: 'mango', cutMode: 'cheek-cube' },
+  { kind: 'potato', cutMode: 'hasselback' },
+  { kind: 'cucumber', cutMode: 'pai-smash' },
+];
+
+for (const { kind, cutMode } of AUDIT_CASES) {
+  const tag = `${kind}:${cutMode}`;
   for (const mirror of [1, -1]) {
     const spec = PRODUCE_3D_SPECS[kind];
     const scene = new THREE.Scene();
     const station = buildWorkstation(mirror < 0, spec.juiceHex);
     scene.add(station.group);
-    const knife = buildKnife3D(spec.knifeStyle);
+    const knife = buildKnife3D(cutMode === 'pai-smash' ? 'cleaver' : spec.knifeStyle);
     const bladeMinOffset = -boxOf(knife).min.y;
     const knifeParkQuat = buildKnifeParkQuat(mirror);
     const knifeParkY = restYOnQuat(knife, WS.restTopY, knifeParkQuat);
@@ -162,7 +233,7 @@ for (const kind of ALL_KINDS) {
     const guideLine = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.01, 2.3), new THREE.MeshBasicMaterial()); scene.add(guideLine);
 
     const rig: CutSceneRig = {
-      kind, knife, bladeMinOffset, knifeParkQuat, knifeParkY, scraper: station.scraper, moistureMat: station.moistureMat, guideLine,
+      kind, cutMode, knife, bladeMinOffset, knifeParkQuat, knifeParkY, scraper: station.scraper, moistureMat: station.moistureMat, guideLine,
       safetyGroup: safety.group, safetyRingMat: safety.ringMat, safetyArchMat: safety.archMat,
       halfRightGrp: null, halfLeftGrp: null,
       halfRightFlatOff: { ox: 0, oy: 0, oz: 0 }, halfLeftFlatOff: { ox: 0, oy: 0, oz: 0 },
@@ -175,15 +246,88 @@ for (const kind of ALL_KINDS) {
       daikonFront: [], daikonFrontBoardY: [], daikonTrayMoonOff: [],
       daikonBackL: null, daikonBackR: null, daikonReserveY: 0,
       daikonCrown: null, daikonCrownBowlY: WS.bowlFloorY, daikonTail: null, daikonTailBowlY: WS.bowlFloorY,
+      blockPieces: [], blockBoardOff: [], blockTrayOff: [],
+      blockScrapA: null, blockScrapABowlY: WS.bowlFloorY, blockScrapB: null, blockScrapBBowlY: WS.bowlFloorY,
+      hasselBase: null, hasselChopF: null, hasselChopB: null,
     };
 
-    if (kind === 'tomato' || kind === 'onion' || kind === 'potato') {
+    const isBlockMode =
+      cutMode === 'plank-stick' || cutMode === 'dice-grid' || cutMode === 'cheek-cube' || cutMode === 'hasselback';
+
+    const isRadial =
+      !isBlockMode &&
+      cutMode !== 'rounds' &&
+      (kind === 'tomato' || kind === 'onion' || kind === 'potato' ||
+        kind === 'mango' || kind === 'bell-pepper' || kind === 'orange' || kind === 'lemon');
+
+    if (isBlockMode) {
+      if (cutMode === 'hasselback') {
+        rig.hasselBase = new THREE.Group();
+        const baseMesh = buildProduceBlockPiece(1.8, 0.18, 0.92, mat, mat, { px: true, nx: true, ny: true, pz: true, nz: true });
+        baseMesh.position.y = 0.09;
+        rig.hasselBase.add(baseMesh);
+        for (let i = 0; i < 6; i++) {
+          const fin = buildHasselbackFin(0.292, 0.54, 0.92, mat, mat, i === 0, i === 5);
+          rig.hasselBase.add(fin); rig.blockPieces.push(fin);
+        }
+        rig.hasselChopF = buildChopstickGuard(); rig.hasselChopB = buildChopstickGuard();
+        scene.add(rig.hasselBase, rig.hasselChopF, rig.hasselChopB);
+      } else if (cutMode === 'plank-stick') {
+        const q0 = new THREE.Quaternion();
+        for (let i = 0; i < 6; i++) {
+          const p = buildProduceBlockPiece(1.32, 0.22, 0.22, mat, mat);
+          scene.add(p); rig.blockPieces.push(p);
+          rig.blockBoardOff.push(placeCenteredOn(p, q0, WS.boardTopY));
+          rig.blockTrayOff.push(placeCenteredOn(p, q0, WS.trayFloorY));
+        }
+        rig.blockScrapA = buildProduceBlockPiece(0.18, 0.44, 0.66, mat, mat);
+        rig.blockScrapB = buildProduceBlockPiece(0.18, 0.44, 0.66, mat, mat);
+        rig.blockScrapABowlY = restYOn(rig.blockScrapA, WS.bowlFloorY, 0, 0, 0);
+        rig.blockScrapBBowlY = restYOn(rig.blockScrapB, WS.bowlFloorY, 0, 0, 0);
+        scene.add(rig.blockScrapA, rig.blockScrapB);
+      } else if (cutMode === 'cheek-cube') {
+        const q0 = new THREE.Quaternion();
+        for (let i = 0; i < 8; i++) {
+          const p = buildProduceBlockPiece(0.34, 0.34, 0.34, mat, mat);
+          scene.add(p); rig.blockPieces.push(p);
+          rig.blockBoardOff.push(placeCenteredOn(p, q0, WS.boardTopY));
+          rig.blockTrayOff.push(placeCenteredOn(p, q0, WS.trayFloorY));
+        }
+        rig.blockScrapA = buildMangoPit(); rig.blockScrapABowlY = restYOn(rig.blockScrapA, WS.bowlFloorY, 0, 0, 0);
+        rig.blockScrapB = buildStemButton('#5c4528', false); rig.blockScrapBBowlY = restYOn(rig.blockScrapB, WS.bowlFloorY, 0, 0, 0);
+        scene.add(rig.blockScrapA, rig.blockScrapB);
+      } else {
+        const q0 = new THREE.Quaternion();
+        for (let i = 0; i < 8; i++) {
+          const p = buildProduceBlockPiece(0.36, 0.36, 0.36, mat, mat);
+          scene.add(p); rig.blockPieces.push(p);
+          rig.blockBoardOff.push(placeCenteredOn(p, q0, WS.boardTopY));
+          rig.blockTrayOff.push(placeCenteredOn(p, q0, WS.trayFloorY));
+        }
+        rig.blockScrapA = buildProduceBlockPiece(0.16, 0.36, 0.72, mat, mat);
+        rig.blockScrapB = buildProduceBlockPiece(0.16, 0.36, 0.72, mat, mat);
+        rig.blockScrapABowlY = restYOn(rig.blockScrapA, WS.bowlFloorY, 0, 0, 0);
+        rig.blockScrapBBowlY = restYOn(rig.blockScrapB, WS.bowlFloorY, 0, 0, 0);
+        scene.add(rig.blockScrapA, rig.blockScrapB);
+      }
+    } else if (isRadial) {
       rig.halfRightGrp = new THREE.Group(); rig.halfLeftGrp = new THREE.Group(); scene.add(rig.halfRightGrp, rig.halfLeftGrp);
-      for (let i = 0; i < 6; i++) {
-        const th0 = (i * Math.PI) / 3; const th1 = ((i + 1) * Math.PI) / 3;
-        const w = kind === 'tomato' ? buildTomatoWedge(th0, th1, mat, mat) : kind === 'onion' ? buildOnionWedge(th0, th1, mat, mat) : buildPotatoWedge(th0, th1, mat, mat);
-        (i < 3 ? rig.halfRightGrp : rig.halfLeftGrp).add(w); rig.wedges.push(w);
-        const q = buildWedgeFlatQuat(th0, TRAY_SLOTS[i].yaw); rig.restQuats.push(q);
+      const perHalf = cutMode === 'pole-to-pole' ? 4 : 3;
+      const totalSlices = perHalf * 2;
+      const sliceStep = (Math.PI * 2) / totalSlices;
+      for (let i = 0; i < totalSlices; i++) {
+        const th0 = i * sliceStep; const th1 = (i + 1) * sliceStep;
+        const w =
+          kind === 'tomato' ? buildTomatoWedge(th0, th1, mat, mat)
+          : kind === 'onion' ? buildOnionWedge(th0, th1, mat, mat)
+          : kind === 'potato' ? buildPotatoWedge(th0, th1, mat, mat)
+          : kind === 'mango' ? buildMangoWedge(th0, th1, mat, mat)
+          : kind === 'bell-pepper' ? buildBellPepperWedge(th0, th1, mat, mat)
+          : kind === 'orange' ? buildOrangeWedge(th0, th1, mat, mat)
+          : buildLemonWedge(th0, th1, mat, mat);
+        (i < perHalf ? rig.halfRightGrp : rig.halfLeftGrp).add(w); rig.wedges.push(w);
+        const yaw = cutMode === 'pole-to-pole' ? 0 : TRAY_SLOTS[i].yaw;
+        const q = buildWedgeFlatQuat(th0, yaw); rig.restQuats.push(q);
         rig.wedgeBoardOff.push(placeCenteredOn(w, q, WS.boardTopY));
         rig.wedgeTrayOff.push(placeCenteredOn(w, q, WS.trayFloorY));
       }
@@ -195,8 +339,12 @@ for (const kind of ALL_KINDS) {
         const { tip, peel } = buildOnionTipAndPeel();
         rig.calyxOrTip = tip; rig.calyxBowlOff = placeCenteredOn(tip, new THREE.Quaternion().setFromEuler(new THREE.Euler(1.12, 0.65 * mirror, 0)), WS.bowlFloorY);
         rig.onionPeel = peel; rig.onionPeelBowlOff = placeCenteredOn(peel, new THREE.Quaternion().setFromEuler(new THREE.Euler(1.1, 0.5, 0.25)), WS.bowlFloorY + 0.02); scene.add(tip, peel);
-      } else {
+      } else if (kind === 'potato') {
         rig.calyxOrTip = buildPotatoEyeScrap(); rig.calyxBowlOff = placeCenteredOn(rig.calyxOrTip, new THREE.Quaternion().setFromEuler(new THREE.Euler(1.12, 0.65 * mirror, 0)), WS.bowlFloorY); scene.add(rig.calyxOrTip);
+      } else if (kind === 'bell-pepper') {
+        rig.calyxOrTip = buildStemButton('#35682a', true); rig.calyxBowlOff = placeCenteredOn(rig.calyxOrTip, new THREE.Quaternion().setFromEuler(new THREE.Euler(1.12, 0.65 * mirror, 0)), WS.bowlFloorY); scene.add(rig.calyxOrTip);
+      } else {
+        rig.calyxOrTip = buildStemButton('#4c7c32', false); rig.calyxBowlOff = placeCenteredOn(rig.calyxOrTip, new THREE.Quaternion().setFromEuler(new THREE.Euler(1.12, 0.65 * mirror, 0)), WS.bowlFloorY); scene.add(rig.calyxOrTip);
       }
     } else if (kind === 'carrot') {
       rig.carrotRootGrp = new THREE.Group(); scene.add(rig.carrotRootGrp);
@@ -206,27 +354,72 @@ for (const kind of ALL_KINDS) {
         const q0 = new THREE.Quaternion(); rig.carrotBoardOff.push(placeCenteredOn(ch, q0, WS.boardTopY)); rig.carrotTrayOff.push(placeCenteredOn(ch, q0, WS.trayFloorY));
       }
       rig.carrotCrown = buildCarrotCrownWithStem(mat); rig.carrotCrownBowlY = restYOn(rig.carrotCrown, WS.bowlFloorY, 0, 0, 0);
-      rig.carrotTip = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.26, 18), mat); rig.carrotTip.rotation.z = -Math.PI / 2; rig.carrotTipBowlY = restYOn(rig.carrotTip, WS.bowlFloorY, 0, 0, -Math.PI / 2);
+      rig.carrotTip = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.26, 20), mat); rig.carrotTip.rotation.z = -Math.PI / 2; rig.carrotTipBowlY = restYOn(rig.carrotTip, WS.bowlFloorY, 0, 0, -Math.PI / 2);
       rig.carrotShave = buildCarrotShavePlank(mat, mat); rig.carrotShaveBowlY = restYOn(rig.carrotShave, WS.bowlFloorY + 0.01, 0.06, 0.35, 0.02);
       scene.add(rig.carrotCrown, rig.carrotTip, rig.carrotShave);
     } else {
-      const rad = kind === 'cucumber' ? 0.33 : 0.36;
-      for (let i = 0; i < 6; i++) {
-        const sl = kind === 'cucumber' ? buildCucumberSlab(DAIKON_STOPS[i], DAIKON_STOPS[i + 1], rad, 1, mat, mat) : buildDaikonSlab(DAIKON_STOPS[i], DAIKON_STOPS[i + 1], rad, 1, mat, mat);
-        scene.add(sl); rig.daikonFront.push(sl); rig.daikonFrontBoardY.push(restYOn(sl, WS.boardTopY, -Math.PI / 2, 0, 0));
-        rig.daikonTrayMoonOff.push(placeCenteredOn(sl, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2)), WS.trayFloorY));
+      const isTomatoRounds = kind === 'tomato' && cutMode === 'rounds';
+      const rad = isTomatoRounds ? 0.52 : kind === 'cucumber' ? 0.33 : kind === 'zucchini' ? 0.34 : kind === 'eggplant' ? 0.35 : 0.36;
+      const flute = kind === 'cucumber' ? 0.045 : kind === 'zucchini' ? 0.025 : 0;
+      if (cutMode === 'rounds') {
+        const stops = isTomatoRounds ? [-0.96, -0.64, -0.32, 0.0, 0.32, 0.64, 0.96] : DAIKON_STOPS;
+        const radFn = isTomatoRounds
+          ? (x: number) => 0.52 * Math.sqrt(Math.max(0.24, 1 - Math.pow(x / 1.08, 2) * 0.78))
+          : () => rad;
+        for (let i = 0; i < 6; i++) {
+          const coin = buildCylinderRound(stops[i], stops[i + 1], radFn, mat, mat, flute);
+          scene.add(coin); rig.daikonFront.push(coin); rig.daikonFrontBoardY.push(restYOn(coin, WS.boardTopY, 0, 0, 0));
+          rig.daikonTrayMoonOff.push(placeCenteredOn(coin, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2)), WS.trayFloorY));
+        }
+        const capRad = isTomatoRounds ? radFn(-0.96) : rad;
+        rig.daikonCrown = buildCylinderEndCap(capRad, mat, '#486e2d', kind === 'eggplant' || isTomatoRounds); rig.daikonCrownBowlY = restYOn(rig.daikonCrown, WS.bowlFloorY, 0, 0, 0);
+        rig.daikonTail = buildCylinderEndCap(capRad * 0.98, mat); rig.daikonTail.rotation.y = Math.PI; rig.daikonTailBowlY = restYOn(rig.daikonTail, WS.bowlFloorY, 0, Math.PI, 0);
+        scene.add(rig.daikonCrown, rig.daikonTail);
+      } else {
+        const isBias = cutMode === 'bias-halfmoon' || cutMode === 'pai-smash';
+        const biasSlopes = [0, BIAS_SLOPE, BIAS_SLOPE, 0, BIAS_SLOPE, BIAS_SLOPE, 0];
+        const makeSlab = (x0: number, x1: number, sz: 1 | -1, idx?: number) => {
+          if (isBias && idx !== undefined) {
+            return buildObliqueHalfMoonSlab(x0, x1, biasSlopes[idx], biasSlopes[idx + 1], rad, sz, mat, mat, flute);
+          }
+          return kind === 'cucumber' ? buildCucumberSlab(x0, x1, rad, sz, mat, mat)
+            : kind === 'zucchini' ? buildZucchiniSlab(x0, x1, rad, sz, mat, mat)
+            : kind === 'eggplant' ? buildEggplantSlab(x0, x1, rad, sz, mat, mat)
+            : buildDaikonSlab(x0, x1, rad, sz, mat, mat);
+        };
+        for (let i = 0; i < 6; i++) {
+          const sl = makeSlab(DAIKON_STOPS[i], DAIKON_STOPS[i + 1], 1, i);
+          scene.add(sl); rig.daikonFront.push(sl); rig.daikonFrontBoardY.push(restYOn(sl, WS.boardTopY, -Math.PI / 2, 0, 0));
+          rig.daikonTrayMoonOff.push(placeCenteredOn(sl, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2)), WS.trayFloorY));
+        }
+        rig.daikonBackL = makeSlab(-1.08, 0, -1);
+        rig.daikonBackR = makeSlab(0, 1.08, -1);
+        rig.daikonReserveY = restYOn(rig.daikonBackL, WS.boardTopY, Math.PI / 2, 0, 0);
+        rig.daikonCrown = buildCylinderEndCap(rad, mat, '#486e2d', kind === 'eggplant'); rig.daikonCrownBowlY = restYOn(rig.daikonCrown, WS.bowlFloorY, 0, 0, 0);
+        rig.daikonTail = buildCylinderEndCap(rad * 0.98, mat); rig.daikonTail.rotation.y = Math.PI; rig.daikonTailBowlY = restYOn(rig.daikonTail, WS.bowlFloorY, 0, Math.PI, 0);
+        scene.add(rig.daikonBackL, rig.daikonBackR, rig.daikonCrown, rig.daikonTail);
       }
-      rig.daikonBackL = kind === 'cucumber' ? buildCucumberSlab(-1.08, 0, rad, -1, mat, mat) : buildDaikonSlab(-1.08, 0, rad, -1, mat, mat);
-      rig.daikonBackR = kind === 'cucumber' ? buildCucumberSlab(0, 1.08, rad, -1, mat, mat) : buildDaikonSlab(0, 1.08, rad, -1, mat, mat);
-      rig.daikonReserveY = restYOn(rig.daikonBackL, WS.boardTopY, Math.PI / 2, 0, 0);
-      rig.daikonCrown = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad * 0.94, 0.14, 24), mat); rig.daikonCrown.rotation.z = Math.PI / 2; rig.daikonCrownBowlY = restYOn(rig.daikonCrown, WS.bowlFloorY, 0, 0, Math.PI / 2);
-      rig.daikonTail = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.96, rad * 0.88, 0.14, 24), mat); rig.daikonTail.rotation.z = Math.PI / 2; rig.daikonTailBowlY = restYOn(rig.daikonTail, WS.bowlFloorY, 0, 0, Math.PI / 2);
-      scene.add(rig.daikonBackL, rig.daikonBackR, rig.daikonCrown, rig.daikonTail);
     }
 
-    const list = rig.wedges.length ? rig.wedges : rig.carrotChunks.length ? rig.carrotChunks : rig.daikonFront;
+    const list =
+      rig.hasselBase ? [rig.hasselBase]
+      : rig.blockPieces.length ? rig.blockPieces
+      : rig.wedges.length ? rig.wedges
+      : rig.carrotChunks.length ? rig.carrotChunks
+      : rig.daikonFront;
     const trayX = WS.trayX * mirror;
     const bowlX = WS.bowlX * mirror;
+
+    // Stage 0 zero-floating-attachment check (crown/stem/tip/end-trims/pit must physically touch body!)
+    applyStagePose(rig, 0, 0, 1, mirror);
+    scene.updateMatrixWorld(true);
+    const bodyBox = new THREE.Box3();
+    for (const p of list) bodyBox.union(boxOf(p));
+    for (const att of [rig.calyxOrTip, rig.carrotCrown, rig.carrotTip, rig.daikonCrown, rig.daikonTail, rig.blockScrapA, rig.blockScrapB]) {
+      if (!att) continue;
+      const gap = boxGap(bodyBox, boxOf(att));
+      check(gap < 0.025, `${tag}(m=${mirror}) S0 attachment floating gap=${gap.toFixed(4)}`);
+    }
 
     for (let st = 0; st < TOTAL_STAGES; st++) {
       for (const t of [0, 0.25, 0.5, 0.75, 1]) {
@@ -234,14 +427,14 @@ for (const kind of ALL_KINDS) {
         scene.updateMatrixWorld(true);
         const kb = boxOf(knife);
         const overBoard = kb.max.x > -WS.boardW / 2 && kb.min.x < WS.boardW / 2 && kb.max.z > WS.boardZ - WS.boardD / 2 && kb.min.z < WS.boardZ + WS.boardD / 2;
-        check(!(overBoard && kb.min.y < -0.025), `${kind}(m=${mirror}) S${st} t=${t} knife sunk ${kb.min.y.toFixed(3)}`);
+        check(!(overBoard && kb.min.y < -0.025), `${tag}(m=${mirror}) S${st} t=${t} knife sunk ${kb.min.y.toFixed(3)}`);
       }
       if (st === 5 || st === 7) {
         const boxes = list.map((o) => boxOf(o));
         for (let i = 0; i < boxes.length; i++) {
           const b = boxes[i];
           const expY = st === 5 ? WS.boardTopY : WS.trayFloorY;
-          check(Math.abs(b.min.y - expY) < 0.02, `${kind}(m=${mirror}) S${st} piece[${i}] minY=${b.min.y.toFixed(3)} != ${expY}`);
+          check(Math.abs(b.min.y - expY) < 0.02, `${tag}(m=${mirror}) S${st} piece[${i}] minY=${b.min.y.toFixed(3)} != ${expY}`);
           if (st === 7) {
             check(b.min.x >= trayX - WS.trayW / 2 + WS.trayWall && b.max.x <= trayX + WS.trayW / 2 - WS.trayWall, `${kind}(m=${mirror}) S7 piece[${i}] outside tray X`);
           }
@@ -273,7 +466,7 @@ for (const kind of ALL_KINDS) {
     }
   }
 }
-console.log(`  Completed 6 produce x 8 stages x 2 handedness (failures=${failures})`);
+console.log(`  Completed ${ALL_KINDS.length} produce x 8 stages x 2 handedness (failures=${failures})`);
 
 // GATE 3: Rim-clearance assertions
 console.log('=== GATE 3: PARABOLIC RIM-CLEARANCE ASSERTIONS ===');
@@ -299,4 +492,4 @@ if (failures > 0) {
   console.error(`\nKODOKU_REDO_3D_AUDIT_FAILED (${failures} issues)`);
   process.exit(1);
 }
-console.log('\nKODOKU_REDO_3D_AUDIT_PASSED (0 failures across 36 solids, 24 PBR maps, 6 produce x 8 stages x mirror ±1)');
+console.log(`\nKODOKU_REDO_3D_AUDIT_PASSED (0 failures across ${solidCount} solids, ${albedoList.length + linearList.length} PBR maps, ${ALL_KINDS.length} produce x 8 stages x mirror ±1 + zero floating attachments)`);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, Carrot, ChefHat, ClipboardCheck, GraduationCap, HeartHandshake, Home, Search, Utensils, X } from 'lucide-react';
+import { BookOpen, Carrot, ChefHat, ClipboardCheck, GraduationCap, HeartHandshake, Home, Moon, Search, Sun, Utensils, X } from 'lucide-react';
 import type { AppMode, CuisineId, KitchenTimer, LearnerMode } from './types';
 import { DISHES } from './data/kutsinaData';
 import { HomeShowcase } from './components/HomeShowcase';
@@ -12,10 +12,12 @@ import { KnifeBasicsDrawer } from './components/KnifeBasics';
 import { useMagneticPill } from './hooks/useMagneticPill';
 import { useLiquidRipple } from './hooks/useLiquidRipple';
 import { useScrollDepth } from './hooks/useScrollDepth';
+import { initClickOriginTracker, runCircleTransition } from './utils/circleTransition';
 
 const STORAGE_KEY = 'kutsina.checked.v1';
 const LENS_STORAGE_KEY = 'kutsina.learnerMode.v1';
 const LH_STORAGE_KEY = 'kutsina.leftHanded.v1';
+const THEME_STORAGE_KEY = 'kutsina.theme.v1';
 
 const NAV: { id: AppMode; label: string; short: string; icon: typeof ChefHat }[] = [
   { id: 'home', label: 'Home', short: 'Home', icon: Home },
@@ -64,6 +66,13 @@ export default function App() {
       return false;
     }
   });
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      return localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
   const [basicsOpen, setBasicsOpen] = useState(false);
   const [timers, setTimers] = useState<KitchenTimer[]>([]);
   const [globalQuery, setGlobalQuery] = useState('');
@@ -77,6 +86,8 @@ export default function App() {
   useLiquidRipple();
   useScrollDepth(mode);
 
+  useEffect(() => initClickOriginTracker(), []);
+
   // Track directional delta whenever mode changes (even via buttons/portals/search)
   useEffect(() => {
     const prev = prevModeRef.current;
@@ -87,6 +98,15 @@ export default function App() {
       prevModeRef.current = mode;
     }
   }, [mode]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      /* ignore */
+    }
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   useEffect(() => {
     try {
@@ -200,51 +220,64 @@ export default function App() {
     /* keep completed timer visible in panel until user dismisses or restarts */
   }, []);
 
-  const selectDish = (id: string | null) => {
+  const applySelectDish = (id: string | null) => {
     setDishId(id);
     const dish = id ? DISHES.find((d) => d.id === id) : undefined;
     setIngredientId(dish ? sortedIngredients(dish)[0].id : null);
   };
 
+  const selectDish = (id: string | null) => {
+    runCircleTransition(() => applySelectDish(id));
+  };
+
   const openDish = (id: string, ingId?: string) => {
-    selectDish(id);
-    if (ingId) setIngredientId(ingId);
-    setMode('cook');
+    runCircleTransition(() => {
+      applySelectDish(id);
+      if (ingId) setIngredientId(ingId);
+      setMode('cook');
+    });
   };
 
   const openCut = (id: string) => {
-    setCutId(id);
-    setMode('library');
+    runCircleTransition(() => {
+      setCutId(id);
+      setMode('library');
+    });
   };
 
   const goTo = (m: AppMode) => {
-    if (m === mode) {
-      if (m === 'cook') selectDish(null);
-      if (m === 'library') setCutId(null);
-    }
-    setMode(m);
+    if (m === mode && dishId === null && cutId === null) return;
+    runCircleTransition(() => {
+      if (m === mode) {
+        if (m === 'cook') applySelectDish(null);
+        if (m === 'library') setCutId(null);
+      }
+      setMode(m);
+    });
   };
 
   const openCuisine = (c: CuisineId) => {
-    setCuisineFilter(c);
-    selectDish(null);
-    setMode('cook');
+    runCircleTransition(() => {
+      setCuisineFilter(c);
+      applySelectDish(null);
+      setMode('cook');
+    });
   };
 
   const handleGlobalSearch = (value: string) => {
     setGlobalQuery(value);
     if (value.trim() && mode !== 'cook') {
-      selectDish(null);
+      applySelectDish(null);
       setMode('cook');
     } else if (value.trim() && dishId) {
-      selectDish(null);
+      applySelectDish(null);
     }
   };
 
   const activeDish = dishId ? DISHES.find((d) => d.id === dishId) : undefined;
 
   return (
-    <div className={`app${mode === 'home' ? ' is-home-view' : ''}`} data-learner-mode={learnerMode}>
+    <div className={`app${mode === 'home' ? ' is-home-view' : ''}`} data-learner-mode={learnerMode} data-theme={theme}>
       <div className="atelier-backdrop" aria-hidden="true">
         <span className="atelier-orb atelier-orb-brass" />
         <span className="atelier-orb atelier-orb-chili" />
@@ -256,9 +289,11 @@ export default function App() {
           <button
             className="brand"
             onClick={() => {
-              selectDish(null);
-              setCutId(null);
-              setMode('home');
+              runCircleTransition(() => {
+                applySelectDish(null);
+                setCutId(null);
+                setMode('home');
+              });
             }}
             aria-label="Kutsina home"
           >
@@ -333,6 +368,17 @@ export default function App() {
           ))}
         </div>
 
+        <button
+          type="button"
+          className="theme-toggle-btn"
+          aria-pressed={theme === 'dark'}
+          aria-label={theme === 'dark' ? 'Switch to Light Linen theme' : 'Switch to Dark Atelier theme'}
+          title={theme === 'dark' ? 'Switch to Light Linen theme' : 'Dark Atelier mode for evening kitchens'}
+          onClick={() => runCircleTransition(() => setTheme((t) => (t === 'dark' ? 'light' : 'dark')))}
+        >
+          {theme === 'dark' ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+        </button>
+
       </header>
 
       <main className={`main${mode === 'home' ? ' main-home-flush' : ''}`}>
@@ -341,9 +387,11 @@ export default function App() {
           <HomeShowcase
             learnerMode={learnerMode}
             onNavigate={(m) => {
-              if (m === 'cook') selectDish(null);
-              if (m === 'library') setCutId(null);
-              setMode(m);
+              runCircleTransition(() => {
+                if (m === 'cook') applySelectDish(null);
+                if (m === 'library') setCutId(null);
+                setMode(m);
+              });
             }}
             onOpenDish={(id) => openDish(id)}
             onOpenCuisine={openCuisine}
@@ -384,7 +432,7 @@ export default function App() {
         {mode === 'library' && (
           <CutLibrary
             cutId={cutId}
-            onSelectCut={setCutId}
+            onSelectCut={(id) => runCircleTransition(() => setCutId(id))}
             learnerMode={learnerMode}
             leftHanded={leftHanded}
             onToggleLeftHanded={() => setLeftHanded((v) => !v)}

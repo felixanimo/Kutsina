@@ -1,8 +1,19 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Bell, BookOpen, Check, RotateCcw, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, Bell, BookOpen, Check, Compass, Crosshair, RotateCcw, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { DISHES, KNIFE_CUTS, QUIZ_QUESTIONS, getCuisineMeta } from '../data/kutsinaData';
 import { CuttingBoardSVG } from './CuttingBoardSVG';
 import { sortedIngredients } from './DishStudio';
+import { DrawCutDrill } from './DrawCutDrill';
+import { KnifeRollMastery } from './KnifeRollMastery';
+
+function loadDrillScores(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem('kutsina.drillMastery.v1');
+    return raw ? (JSON.parse(raw) as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
 
 interface Props {
   checked: Set<string>;
@@ -34,6 +45,8 @@ export function PrepAndQuiz({
 }: Props) {
   const active = DISHES.filter((d) => d.ingredients.some((i) => checked.has(i.id)));
   const stats = useMemo(() => readLocalStats(), [checked]);
+  const [boardTab, setBoardTab] = useState<'roll' | 'drill' | 'quiz'>('roll');
+  const [drillScores, setDrillScores] = useState<Record<string, number>>(loadDrillScores);
 
   return (
     <div className="view stage-enter">
@@ -43,104 +56,153 @@ export function PrepAndQuiz({
           Prep check &amp; <em>knife mastery</em>.
         </h1>
         <p className="hero-lede">
-          Every tab connects back here — track Module 0 safety, active dishes, techniques, and your knife instinct score.
+          Track active dishes, build your chef’s knife roll, and sharpen grain &amp; angle instinct without leaving the board.
         </p>
       </section>
 
-      {/* Connected Hub Strip */}
-      <section className="hub-strip" aria-label="Connected Kutsina progress">
-        <button className="hub-tile" onClick={onOpenBasics}>
-          <ShieldCheck size={18} aria-hidden="true" />
-          <div>
-            <span className="mono hub-tile-val">{stats.warmupCount}/5</span>
-            <strong>Module 0 Safety</strong>
-            <span className="hub-tile-sub">{stats.warmupCount === 5 ? 'Station locked & ready' : 'Tap to run 60s warmup'}</span>
-          </div>
+      {/* Clean 3-tab sub-switch so My Board stays spacious and never vertically clumped */}
+      <div className="board-subtabs" role="tablist" aria-label="My Board sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={boardTab === 'roll'}
+          className={`board-subtab${boardTab === 'roll' ? ' is-active' : ''}`}
+          onClick={() => setBoardTab('roll')}
+        >
+          <Sparkles size={15} aria-hidden="true" /> Prep &amp; Knife Roll
         </button>
-
-        <button className="hub-tile" onClick={() => onOpenCut(KNIFE_CUTS[0].id)}>
-          <BookOpen size={18} aria-hidden="true" />
-          <div>
-            <span className="mono hub-tile-val">{KNIFE_CUTS.length} cuts</span>
-            <strong>Technique Atlas</strong>
-            <span className="hub-tile-sub">Step-by-step blade guides &amp; pacer</span>
-          </div>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={boardTab === 'drill'}
+          className={`board-subtab${boardTab === 'drill' ? ' is-active' : ''}`}
+          onClick={() => setBoardTab('drill')}
+        >
+          <Crosshair size={15} aria-hidden="true" /> Draw-the-Cut Drill
         </button>
-
-        <button className="hub-tile" onClick={onTriggerDemoTimer}>
-          <Bell size={18} aria-hidden="true" />
-          <div>
-            <span className="mono hub-tile-val">5s test</span>
-            <strong>Bubblehead Alert</strong>
-            <span className="hub-tile-sub">Preview floating chime &amp; toast</span>
-          </div>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={boardTab === 'quiz'}
+          className={`board-subtab${boardTab === 'quiz' ? ' is-active' : ''}`}
+          onClick={() => setBoardTab('quiz')}
+        >
+          <Compass size={15} aria-hidden="true" /> Instinct Quiz
         </button>
-      </section>
-
-      <div className="prep-quiz-grid">
-        <section className="board-summary" aria-label="Active prep">
-          <div className="section-head">
-            <h2>On the board</h2>
-            {active.length > 0 && (
-              <button className="link-btn" onClick={onResetChecked}>
-                <RotateCcw size={14} /> Clear
-              </button>
-            )}
-          </div>
-          {active.length === 0 ? (
-            <div className="empty-hub-box">
-              <p className="empty">
-                Nothing sliced yet. Start in <strong>Cook</strong> to tick off ingredients — or open a cut guide in <strong>Techniques</strong> first.
-              </p>
-              <div className="control-group control-group-wrap">
-                <button className="primary-btn" onClick={() => onOpenDish('sinigang-na-baboy')}>
-                  Start Sinigang Guide <ArrowRight size={15} />
-                </button>
-                <button className="ghost-btn" onClick={() => onOpenCut(KNIFE_CUTS[0].id)}>
-                  Browse Techniques
-                </button>
-              </div>
-            </div>
-          ) : (
-            <ul className="active-list">
-              {active.map((d) => {
-                const ordered = sortedIngredients(d);
-                const done = ordered.filter((i) => checked.has(i.id));
-                const next = ordered.find((i) => !checked.has(i.id));
-                return (
-                  <li key={d.id} className="active-dish">
-                    <div className="active-dish-head">
-                      <div>
-                        <p className="eyebrow">
-                          <span className={`dot dot-${d.cuisine}`} aria-hidden="true" /> {getCuisineMeta(d.cuisine).name}
-                        </p>
-                        <h3>{d.name}</h3>
-                      </div>
-                      <span className="mono">{done.length}/{ordered.length}</span>
-                    </div>
-                    <div className="meter" aria-hidden="true">
-                      <span style={{ transform: `scaleX(${done.length / ordered.length})` }} />
-                    </div>
-                    <ul className="tick-list">
-                      {ordered.map((i) => (
-                        <li key={i.id} className={checked.has(i.id) ? 'is-done' : undefined}>
-                          {checked.has(i.id) ? <Check size={13} strokeWidth={3} /> : <span className="tick-dot" />}
-                          {i.name} <span className="muted">· {i.cutLabel}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <button className="link-btn" onClick={() => onOpenDish(d.id, next?.id)}>
-                      {next ? `Continue with ${next.name}` : 'Review dish & stovetop'} <ArrowRight size={15} />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        <Quiz leftHanded={leftHanded} onOpenCut={onOpenCut} />
       </div>
+
+      {boardTab === 'roll' && (
+        <>
+          {/* Connected Hub Strip */}
+          <section className="hub-strip" aria-label="Connected Kutsina progress">
+            <button className="hub-tile" onClick={onOpenBasics}>
+              <ShieldCheck size={18} aria-hidden="true" />
+              <div>
+                <span className="mono hub-tile-val">{stats.warmupCount}/5</span>
+                <strong>Module 0 Safety</strong>
+                <span className="hub-tile-sub">{stats.warmupCount === 5 ? 'Station locked & ready' : 'Tap to run 60s warmup'}</span>
+              </div>
+            </button>
+
+            <button className="hub-tile" onClick={() => onOpenCut(KNIFE_CUTS[0].id)}>
+              <BookOpen size={18} aria-hidden="true" />
+              <div>
+                <span className="mono hub-tile-val">{KNIFE_CUTS.length} cuts</span>
+                <strong>Technique Atlas</strong>
+                <span className="hub-tile-sub">Step-by-step blade guides &amp; pacer</span>
+              </div>
+            </button>
+
+            <button className="hub-tile" onClick={onTriggerDemoTimer}>
+              <Bell size={18} aria-hidden="true" />
+              <div>
+                <span className="mono hub-tile-val">5s test</span>
+                <strong>Bubblehead Alert</strong>
+                <span className="hub-tile-sub">Preview floating chime &amp; toast</span>
+              </div>
+            </button>
+          </section>
+
+          <KnifeRollMastery
+            checked={checked}
+            drillScores={drillScores}
+            onOpenCut={onOpenCut}
+          />
+
+          <section className="board-summary" aria-label="Active prep">
+            <div className="section-head">
+              <h2>On the board</h2>
+              {active.length > 0 && (
+                <button className="link-btn" onClick={onResetChecked}>
+                  <RotateCcw size={14} /> Clear
+                </button>
+              )}
+            </div>
+            {active.length === 0 ? (
+              <div className="empty-hub-box">
+                <p className="empty">
+                  Nothing sliced yet. Start in <strong>Cook</strong> to tick off ingredients — or test your hand in <strong>Draw-the-Cut Drill</strong>.
+                </p>
+                <div className="control-group control-group-wrap">
+                  <button className="primary-btn" onClick={() => onOpenDish('sinigang-na-baboy')}>
+                    Start Sinigang Guide <ArrowRight size={15} />
+                  </button>
+                  <button className="ghost-btn" onClick={() => setBoardTab('drill')}>
+                    Try Draw-the-Cut Drill
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <ul className="active-list">
+                {active.map((d) => {
+                  const ordered = sortedIngredients(d);
+                  const done = ordered.filter((i) => checked.has(i.id));
+                  const next = ordered.find((i) => !checked.has(i.id));
+                  return (
+                    <li key={d.id} className="active-dish">
+                      <div className="active-dish-head">
+                        <div>
+                          <p className="eyebrow">
+                            <span className={`dot dot-${d.cuisine}`} aria-hidden="true" /> {getCuisineMeta(d.cuisine).name}
+                          </p>
+                          <h3>{d.name}</h3>
+                        </div>
+                        <span className="mono">{done.length}/{ordered.length}</span>
+                      </div>
+                      <div className="meter" aria-hidden="true">
+                        <span style={{ transform: `scaleX(${done.length / ordered.length})` }} />
+                      </div>
+                      <ul className="tick-list">
+                        {ordered.map((i) => (
+                          <li key={i.id} className={checked.has(i.id) ? 'is-done' : undefined}>
+                            {checked.has(i.id) ? <Check size={13} strokeWidth={3} /> : <span className="tick-dot" />}
+                            {i.name} <span className="muted">· {i.cutLabel}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <button className="link-btn" onClick={() => onOpenDish(d.id, next?.id)}>
+                        {next ? `Continue with ${next.name}` : 'Review dish & stovetop'} <ArrowRight size={15} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+
+      {boardTab === 'drill' && (
+        <DrawCutDrill
+          leftHanded={leftHanded}
+          onScoreSaved={(scores) => setDrillScores(scores)}
+          onOpenCut={onOpenCut}
+        />
+      )}
+
+      {boardTab === 'quiz' && (
+        <Quiz leftHanded={leftHanded} onOpenCut={onOpenCut} />
+      )}
     </div>
   );
 }

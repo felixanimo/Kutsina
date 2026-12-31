@@ -22,8 +22,32 @@ import { CuttingBoardSVG } from './CuttingBoardSVG';
 
 const STAGE_ORDER = { aromatics: 0, hearty: 1, delicate: 2 } as const;
 
+type WashTier = 'clean' | 'aromatics' | 'juicy';
+
+const WASH_TIER_META: Record<WashTier, { order: string; title: string }> = {
+  clean: { order: '01', title: 'Dry Herbs & Clean Veg' },
+  aromatics: { order: '02', title: 'Pungent Alliums & Chiles' },
+  juicy: { order: '03', title: 'Juicy & Acidic Last' },
+};
+
+const WASH_ORDER_NUM: Record<WashTier, number> = { clean: 0, aromatics: 1, juicy: 2 };
+
+function washTierFor(shapeKey: string): WashTier {
+  if (shapeKey === 'onion' || shapeKey === 'shallot' || shapeKey === 'garlic' || shapeKey === 'scallion' || shapeKey === 'ginger' || shapeKey === 'jalapeno') {
+    return 'aromatics';
+  }
+  if (shapeKey === 'tomato' || shapeKey === 'lemon' || shapeKey === 'orange' || shapeKey === 'mango' || shapeKey === 'strawberry' || shapeKey === 'kiwi' || shapeKey === 'avocado') {
+    return 'juicy';
+  }
+  return 'clean';
+}
+
 export function sortedIngredients(dish: Dish) {
   return [...dish.ingredients].sort((a, b) => STAGE_ORDER[a.stage] - STAGE_ORDER[b.stage]);
+}
+
+function washOnceIngredients(dish: Dish) {
+  return [...dish.ingredients].sort((a, b) => WASH_ORDER_NUM[washTierFor(a.shapeKey)] - WASH_ORDER_NUM[washTierFor(b.shapeKey)]);
 }
 
 function scaleQuantity(note: string, factor: number): string {
@@ -225,8 +249,13 @@ function DishWorkspace({
   const [flow, setFlow] = useState<DishFlowStage>('intro');
   const [servings, setServings] = useState<2 | 4 | 6>(4);
   const [wakeOn, setWakeOn] = useState(false);
+  const [prepOrderMode, setPrepOrderMode] = useState<'stove' | 'wash-once'>('stove');
   const [cookDone, setCookDone] = useState<Set<number>>(() => new Set());
   const wakeRef = useRef<{ release: () => Promise<void> } | null>(null);
+  const displayOrder = useMemo(
+    () => (prepOrderMode === 'wash-once' ? washOnceIngredients(dish) : ordered),
+    [dish, ordered, prepOrderMode],
+  );
 
   const scaleFactor = servings / 4;
 
@@ -545,20 +574,53 @@ function DishWorkspace({
         <aside className="prep-panel" aria-label="Prep order">
           <div className="prep-panel-head">
             <h2>Prep order</h2>
-            <span className="mono">{doneCount}/{ordered.length}</span>
+            <span className="mono">{doneCount}/{displayOrder.length}</span>
           </div>
+          <div className="prep-order-toggle" role="group" aria-label="Board sequence">
+            <button
+              type="button"
+              className={`prep-order-btn${prepOrderMode === 'stove' ? ' is-active' : ''}`}
+              aria-pressed={prepOrderMode === 'stove'}
+              onClick={() => setPrepOrderMode('stove')}
+            >
+              By stove
+            </button>
+            <button
+              type="button"
+              className={`prep-order-btn${prepOrderMode === 'wash-once' ? ' is-active' : ''}`}
+              aria-pressed={prepOrderMode === 'wash-once'}
+              onClick={() => setPrepOrderMode('wash-once')}
+              title="Cleanest dry produce first, juicy/acidic last so you only wash the board once"
+            >
+              Wash once
+            </button>
+          </div>
+          {prepOrderMode === 'wash-once' && (
+            <p className="prep-wash-note">Dry veg first → alliums → juicy last. One board wash.</p>
+          )}
           <div className="meter" aria-hidden="true">
-            <span style={{ transform: `scaleX(${ordered.length ? doneCount / ordered.length : 0})` }} />
+            <span style={{ transform: `scaleX(${displayOrder.length ? doneCount / displayOrder.length : 0})` }} />
           </div>
           <ol className="prep-list">
-            {ordered.map((i, idx) => {
+            {displayOrder.map((i, idx) => {
               const isDone = checked.has(i.id);
-              const showStage = idx === 0 || ordered[idx - 1].stage !== i.stage;
+              const curKey = prepOrderMode === 'wash-once' ? washTierFor(i.shapeKey) : i.stage;
+              const prevKey =
+                idx === 0
+                  ? null
+                  : prepOrderMode === 'wash-once'
+                    ? washTierFor(displayOrder[idx - 1].shapeKey)
+                    : displayOrder[idx - 1].stage;
+              const showStage = idx === 0 || prevKey !== curKey;
+              const stageInfo =
+                prepOrderMode === 'wash-once'
+                  ? WASH_TIER_META[curKey as WashTier]
+                  : STAGE_LABELS[curKey as keyof typeof STAGE_LABELS];
               return (
                 <li key={i.id} className={showStage ? 'has-stage' : undefined}>
                   {showStage && (
                     <p className="stage-label">
-                      <span className="mono">{STAGE_LABELS[i.stage].order}</span> {STAGE_LABELS[i.stage].title}
+                      <span className="mono">{stageInfo.order}</span> {stageInfo.title}
                     </p>
                   )}
                   <div className={`prep-item${i.id === ing.id ? ' is-active' : ''}${isDone ? ' is-done' : ''}`}>

@@ -94,8 +94,22 @@ export function IngredientCompare({
       <ul className="compare-grid" key={produce.id}>
         {produce.comparisons.map((c) => {
           const matchingCutId = findCutId(c.patternKey);
+          const handleOpen = () => onOpenDish(c.dishId, c.ingredientId);
           return (
-            <li key={c.ingredientId} className="compare-card">
+            <li
+              key={c.ingredientId}
+              className="compare-card is-clickable"
+              role="button"
+              tabIndex={0}
+              aria-label={`${c.cutLabel} for ${c.dishName} — open dish cut`}
+              onClick={handleOpen}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleOpen();
+                }
+              }}
+            >
               <div className="compare-board">
                 <CuttingBoardSVG
                   compact
@@ -117,11 +131,25 @@ export function IngredientCompare({
                 </p>
                 <p className="compare-reason">{c.reason}</p>
                 <div className="compare-actions">
-                  <button className="link-btn" onClick={() => onOpenDish(c.dishId, c.ingredientId)}>
+                  <button
+                    type="button"
+                    className="link-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleOpen();
+                    }}
+                  >
                     Open dish cut <ArrowRight size={15} />
                   </button>
                   {matchingCutId && (
-                    <button className="compare-sub-link mono" onClick={() => onOpenCut(matchingCutId)}>
+                    <button
+                      type="button"
+                      className="compare-sub-link mono"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenCut(matchingCutId);
+                      }}
+                    >
                       <BookOpen size={13} aria-hidden="true" /> Technique
                     </button>
                   )}

@@ -195,6 +195,94 @@ export function buildPotatoWedge(th0: number, th1: number, skinMat: THREE.Materi
   return buildRadialWedge(th0, th1, profile, lobe, skinMat, fleshMat);
 }
 
+export function buildMangoWedge(th0: number, th1: number, skinMat: THREE.Material, fleshMat: THREE.Material): THREE.Group {
+  // Asymmetric golden Ataulfo / Philippine mango silhouette (slightly flattened cheeks + curved beak tip)
+  const profile = (t: number) => {
+    const u = Math.max(0.0001, Math.min(0.9999, t));
+    const phi = -Math.PI / 2 + u * Math.PI;
+    const y = 0.56 + 0.56 * Math.sin(phi);
+    const taper = 0.84 + 0.24 * Math.sin(Math.pow(u, 0.78) * Math.PI);
+    const r = Math.max(0.004, 0.58 * Math.cos(phi) * taper);
+    return { r, y: Math.max(0, y) };
+  };
+  const lobe = (th: number, t: number) => 1 + (0.14 * Math.cos(th * 2) + 0.05 * Math.sin(th - t * 1.4)) * Math.sin(t * Math.PI);
+  return buildRadialWedge(th0, th1, profile, lobe, skinMat, fleshMat);
+}
+
+export function buildBellPepperWedge(th0: number, th1: number, skinMat: THREE.Material, fleshMat: THREE.Material): THREE.Group {
+  // Sculptural 4-lobed blocky capsicum with squared shoulders and deep top calyx dimple
+  const profile = (t: number) => {
+    const u = Math.max(0.0001, Math.min(0.9999, t));
+    const phi = -Math.PI / 2 + u * Math.PI;
+    const crownDimple = Math.pow(u, 5) * 0.14;
+    const baseDimple = Math.pow(1 - u, 5) * 0.06;
+    const y = 0.54 + 0.54 * Math.sin(phi) - crownDimple + baseDimple;
+    // Blocky bell silhouette (wider upper shoulders, gently tapered base)
+    const wall = Math.pow(Math.max(0.001, Math.cos(phi)), 0.62) * (0.86 + 0.2 * u);
+    const r = Math.max(0.004, 0.64 * wall);
+    return { r, y: Math.max(0, y) };
+  };
+  const lobe = (th: number, t: number) => 1 + (0.105 * Math.cos(th * 4) + 0.02 * Math.sin(th * 2)) * Math.sin(t * Math.PI);
+  return buildRadialWedge(th0, th1, profile, lobe, skinMat, fleshMat);
+}
+
+export function buildOrangeWedge(th0: number, th1: number, skinMat: THREE.Material, fleshMat: THREE.Material): THREE.Group {
+  // Plump navel orange with subtle dimpled oil-gland profile
+  const profile = (t: number) => {
+    const u = Math.max(0.0001, Math.min(0.9999, t));
+    const phi = -Math.PI / 2 + u * Math.PI;
+    const y = 0.52 + 0.51 * Math.sin(phi);
+    const r = Math.max(0.003, 0.67 * Math.cos(phi));
+    return { r, y: Math.max(0, y) };
+  };
+  const lobe = (th: number, t: number) => 1 + 0.014 * Math.cos(th * 10) * Math.sin(t * Math.PI);
+  return buildRadialWedge(th0, th1, profile, lobe, skinMat, fleshMat);
+}
+
+export function buildLemonWedge(th0: number, th1: number, skinMat: THREE.Material, fleshMat: THREE.Material): THREE.Group {
+  // Classic Eureka lemon with distinctive pinched polar umbo tips at both poles
+  const profile = (t: number) => {
+    const u = Math.max(0.0001, Math.min(0.9999, t));
+    const phi = -Math.PI / 2 + u * Math.PI;
+    const umbo = (Math.pow(u, 7) - Math.pow(1 - u, 7)) * 0.1;
+    const y = 0.58 + 0.52 * Math.sin(phi) + umbo;
+    const body = Math.pow(Math.max(0.0005, Math.cos(phi)), 1.12);
+    const r = Math.max(0.004, 0.54 * body);
+    return { r, y: Math.max(0, y) };
+  };
+  const lobe = (th: number, t: number) => 1 + 0.018 * Math.cos(th * 8) * Math.sin(t * Math.PI);
+  return buildRadialWedge(th0, th1, profile, lobe, skinMat, fleshMat);
+}
+
+export function buildStemButton(colorHex: string, curved = false): THREE.Group {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.54 });
+  if (curved) {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.0, 0),
+      new THREE.Vector3(0.03, 0.11, 0.02),
+      new THREE.Vector3(0.11, 0.21, -0.02),
+    ]);
+    const stem = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.056, 8, false), mat);
+    stem.castShadow = true;
+    g.add(stem);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.045, 10), mat);
+    cap.position.y = 0.015;
+    cap.castShadow = true;
+    g.add(cap);
+  } else {
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.095, 0.04, 12), mat);
+    disc.position.y = 0.015;
+    disc.castShadow = true;
+    g.add(disc);
+    const nub = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.04, 0.09, 8), mat);
+    nub.position.y = 0.055;
+    nub.castShadow = true;
+    g.add(nub);
+  }
+  return g;
+}
+
 export function buildCalyxStem(): THREE.Group {
   const g = new THREE.Group();
   const stemMat = new THREE.MeshStandardMaterial({ color: '#39682a', roughness: 0.55 });
@@ -222,7 +310,9 @@ export function buildCalyxStem(): THREE.Group {
   return g;
 }
 
-export function buildOnionTipAndPeel(): { tip: THREE.Group; peel: THREE.Group } {
+export function buildOnionTipAndPeel(variety: 'default' | 'yellow' | 'white' = 'default'): { tip: THREE.Group; peel: THREE.Group } {
+  const tipHex = variety === 'yellow' ? '#b37a32' : variety === 'white' ? '#d4cdc0' : '#9c5d78';
+  const peelHex = variety === 'yellow' ? '#bd7e2e' : variety === 'white' ? '#e5dfd1' : '#7b284e';
   const tip = new THREE.Group();
   const pts = [
     new THREE.Vector2(0.0, 0.0),
@@ -231,16 +321,16 @@ export function buildOnionTipAndPeel(): { tip: THREE.Group; peel: THREE.Group } 
     new THREE.Vector2(0.04, 0.24),
     new THREE.Vector2(0.0, 0.26),
   ];
-  const crown = new THREE.Mesh(new THREE.LatheGeometry(pts, 14), new THREE.MeshStandardMaterial({ color: '#9c5d78', roughness: 0.72 }));
+  const crown = new THREE.Mesh(new THREE.LatheGeometry(pts, 14), new THREE.MeshStandardMaterial({ color: tipHex, roughness: 0.72 }));
   crown.castShadow = true;
   tip.add(crown);
 
   const peel = new THREE.Group();
   const arc = new THREE.Mesh(
-    new THREE.SphereGeometry(0.46, 16, 12, 0, Math.PI * 0.56, 0.55, 1.15),
-    new THREE.MeshStandardMaterial({ color: '#7b284e', roughness: 0.78, side: THREE.DoubleSide }),
+    new THREE.SphereGeometry(0.655, 18, 12, 0, Math.PI * 0.52, 0.58, 1.08),
+    new THREE.MeshStandardMaterial({ color: peelHex, roughness: 0.78, side: THREE.DoubleSide }),
   );
-  arc.scale.set(1.02, 0.68, 1.02);
+  arc.scale.set(1.01, 0.72, 1.01);
   arc.castShadow = true;
   peel.add(arc);
   return { tip, peel };
@@ -434,41 +524,314 @@ export function buildCucumberSlab(x0: number, x1: number, r: number, sz: 1 | -1,
   return buildHalfMoonSlab(x0, x1, r, sz, skinMat, fleshMat, 0.045);
 }
 
+export function buildZucchiniSlab(x0: number, x1: number, r: number, sz: 1 | -1, skinMat: THREE.Material, fleshMat: THREE.Material): THREE.Group {
+  return buildHalfMoonSlab(x0, x1, r, sz, skinMat, fleshMat, 0.025);
+}
+
+export function buildEggplantSlab(x0: number, x1: number, r: number, sz: 1 | -1, skinMat: THREE.Material, fleshMat: THREE.Material): THREE.Group {
+  return buildHalfMoonSlab(x0, x1, r, sz, skinMat, fleshMat, 0.0);
+}
+
+/**
+ * 45° oblique bias half-moon slab: when rotated -PI/2 around X (cut-face down on board),
+ * local `x = s - m * y` maps to board-space cut plane `world.x = s + m * world.z`,
+ * matching knife/guideLine `rotation.y = Math.atan(m)` to exact precision.
+ */
+export function buildObliqueHalfMoonSlab(
+  x0: number,
+  x1: number,
+  m0: number,
+  m1: number,
+  radius: number,
+  signZ: 1 | -1,
+  skinMat: THREE.Material,
+  fleshMat: THREE.Material,
+  fluteAmp = 0,
+): THREE.Group {
+  const seg = 26;
+  const skinPos: number[] = [];
+  const skinUv: number[] = [];
+  const fleshPos: number[] = [];
+  const fleshUv: number[] = [];
+  const arcPt = (s: number, m: number, i: number): Vec3 => {
+    const a = (i / seg) * Math.PI;
+    const rib = fluteAmp > 0 ? 1 + fluteAmp * Math.cos(a * 8) : 1;
+    const rr = radius * rib;
+    const y = rr * Math.cos(a);
+    const z = signZ * rr * Math.sin(a);
+    return { x: s - m * y, y, z };
+  };
+  for (let i = 0; i < seg; i++) {
+    const p00 = arcPt(x0, m0, i);
+    const p01 = arcPt(x0, m0, i + 1);
+    const p10 = arcPt(x1, m1, i);
+    const p11 = arcPt(x1, m1, i + 1);
+    const u0 = (x0 + 1.2) / 2.4;
+    const u1 = (x1 + 1.2) / 2.4;
+    const skinHint: Vec3 = { x: 0, y: (p00.y + p11.y) * 0.5, z: (p00.z + p11.z) * 0.5 };
+    pushCheckedTri(skinPos, skinUv, p00, p10, p11, [u0, i / seg], [u1, i / seg], [u1, (i + 1) / seg], skinHint);
+    pushCheckedTri(skinPos, skinUv, p00, p11, p01, [u0, i / seg], [u1, (i + 1) / seg], [u0, (i + 1) / seg], skinHint);
+    const c0: Vec3 = { x: x0, y: 0, z: 0 };
+    const c1: Vec3 = { x: x1, y: 0, z: 0 };
+    const a0 = (i / seg) * Math.PI;
+    const a1 = ((i + 1) / seg) * Math.PI;
+    const uv0: [number, number] = [0.5 + 0.45 * signZ * Math.sin(a0), 0.5 + 0.45 * Math.cos(a0)];
+    const uv1: [number, number] = [0.5 + 0.45 * signZ * Math.sin(a1), 0.5 + 0.45 * Math.cos(a1)];
+    pushCheckedTri(fleshPos, fleshUv, c0, p01, p00, [0.5, 0.5], uv1, uv0, { x: -1, y: -m0, z: 0 });
+    pushCheckedTri(fleshPos, fleshUv, c1, p10, p11, [0.5, 0.5], uv0, uv1, { x: 1, y: m1, z: 0 });
+  }
+  const fA: Vec3 = { x: x0 + m0 * radius, y: -radius, z: 0 };
+  const fB: Vec3 = { x: x1 + m1 * radius, y: -radius, z: 0 };
+  const fC: Vec3 = { x: x1 - m1 * radius, y: radius, z: 0 };
+  const fD: Vec3 = { x: x0 - m0 * radius, y: radius, z: 0 };
+  const flatHint: Vec3 = { x: 0, y: 0, z: -signZ };
+  pushCheckedTri(fleshPos, fleshUv, fA, fB, fC, [0.2, 0.1], [0.8, 0.1], [0.8, 0.9], flatHint);
+  pushCheckedTri(fleshPos, fleshUv, fA, fC, fD, [0.2, 0.1], [0.8, 0.9], [0.2, 0.9], flatHint);
+
+  const cx = (x0 + x1) * 0.5;
+  const g = new THREE.Group();
+  const sM = makeMesh(skinPos, skinUv, skinMat);
+  const fM = makeMesh(fleshPos, fleshUv, fleshMat);
+  sM.geometry.translate(-cx, 0, 0);
+  fM.geometry.translate(-cx, 0, 0);
+  g.userData.cx = cx;
+  g.add(sM, fM);
+  return g;
+}
+
+/** Full 360° transverse circular round/coin (for un-halved zucchini, cucumber, daikon, eggplant, or tomato coins). */
+export function buildCylinderRound(
+  x0: number,
+  x1: number,
+  radiusAtX: (x: number) => number,
+  skinMat: THREE.Material,
+  fleshMat: THREE.Material,
+  fluteAmp = 0,
+): THREE.Group {
+  const seg = 32;
+  const skinPos: number[] = [];
+  const skinUv: number[] = [];
+  const fleshPos: number[] = [];
+  const fleshUv: number[] = [];
+  const ringPt = (x: number, i: number): Vec3 => {
+    const a = (i / seg) * Math.PI * 2;
+    const rib = fluteAmp > 0 ? 1 + fluteAmp * Math.cos(a * 8) : 1;
+    const rr = radiusAtX(x) * rib;
+    return { x, y: rr * Math.cos(a), z: rr * Math.sin(a) };
+  };
+  const c0: Vec3 = { x: x0, y: 0, z: 0 };
+  const c1: Vec3 = { x: x1, y: 0, z: 0 };
+  for (let i = 0; i < seg; i++) {
+    const p00 = ringPt(x0, i);
+    const p01 = ringPt(x0, i + 1);
+    const p10 = ringPt(x1, i);
+    const p11 = ringPt(x1, i + 1);
+    const u0 = (x0 + 1.2) / 2.4;
+    const u1 = (x1 + 1.2) / 2.4;
+    const skinHint: Vec3 = { x: 0, y: (p00.y + p11.y) * 0.5, z: (p00.z + p11.z) * 0.5 };
+    pushCheckedTri(skinPos, skinUv, p00, p10, p11, [u0, i / seg], [u1, i / seg], [u1, (i + 1) / seg], skinHint);
+    pushCheckedTri(skinPos, skinUv, p00, p11, p01, [u0, i / seg], [u1, (i + 1) / seg], [u0, (i + 1) / seg], skinHint);
+    const a0 = (i / seg) * Math.PI * 2;
+    const a1 = ((i + 1) / seg) * Math.PI * 2;
+    const uv0: [number, number] = [0.5 + 0.46 * Math.sin(a0), 0.5 + 0.46 * Math.cos(a0)];
+    const uv1: [number, number] = [0.5 + 0.46 * Math.sin(a1), 0.5 + 0.46 * Math.cos(a1)];
+    pushCheckedTri(fleshPos, fleshUv, c0, p01, p00, [0.5, 0.5], uv1, uv0, { x: -1, y: 0, z: 0 });
+    pushCheckedTri(fleshPos, fleshUv, c1, p10, p11, [0.5, 0.5], uv0, uv1, { x: 1, y: 0, z: 0 });
+  }
+  const cx = (x0 + x1) * 0.5;
+  const g = new THREE.Group();
+  const sM = makeMesh(skinPos, skinUv, skinMat);
+  const fM = makeMesh(fleshPos, fleshUv, fleshMat);
+  sM.geometry.translate(-cx, 0, 0);
+  fM.geometry.translate(-cx, 0, 0);
+  g.userData.cx = cx;
+  g.add(sM, fM);
+  return g;
+}
+
+/** Sculpted organic rounded crown cap + stem for cylinder produce (replaces flat bare cylinder ends). */
+export function buildCylinderEndCap(
+  radius: number,
+  skinMat: THREE.Material,
+  stemColor?: string,
+  withCalyx = false,
+): THREE.Group {
+  const g = new THREE.Group();
+  const pts = [
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(radius, 0.0),
+    new THREE.Vector2(radius * 0.96, 0.055),
+    new THREE.Vector2(radius * 0.74, 0.11),
+    new THREE.Vector2(radius * 0.34, 0.14),
+    new THREE.Vector2(0.0, 0.15),
+  ];
+  const dome = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), skinMat);
+  dome.rotation.z = Math.PI / 2;
+  dome.castShadow = true;
+  dome.receiveShadow = true;
+  g.add(dome);
+  if (stemColor) {
+    const sMat = new THREE.MeshStandardMaterial({ color: stemColor, roughness: 0.56 });
+    if (withCalyx) {
+      const collar = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.82, 0.14, 7), sMat);
+      collar.rotation.z = Math.PI / 2;
+      collar.position.x = -0.11;
+      collar.castShadow = true;
+      g.add(collar);
+    }
+    const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.055, 0.14, 8), sMat);
+    stub.rotation.z = Math.PI / 2;
+    stub.position.x = -0.19;
+    stub.castShadow = true;
+    g.add(stub);
+  }
+  return g;
+}
+
 /* ---------------------------------------------------------------------
-   3 SCULPTED FORGED KNIVES (Zero Boxy Handles! Full-Tang & Wa-Handle)
+   PRECISION BLOCK, DICE, STONE-FRUIT PIT & HASSELBACK BUILDERS
+   --------------------------------------------------------------------- */
+
+/** Precision chamfered rectangular baton or dice cube with flesh on interior faces & skin on outer faces. */
+export function buildProduceBlockPiece(
+  lx: number,
+  hy: number,
+  wz: number,
+  skinMat: THREE.Material,
+  fleshMat: THREE.Material,
+  skinFaces: { px?: boolean; nx?: boolean; py?: boolean; ny?: boolean; pz?: boolean; nz?: boolean } = {},
+): THREE.Group {
+  const g = new THREE.Group();
+  const geo = new THREE.BoxGeometry(lx, hy, wz);
+  // BoxGeometry material groups: 0:+X, 1:-X, 2:+Y, 3:-Y, 4:+Z, 5:-Z
+  const mats: THREE.Material[] = [
+    skinFaces.px ? skinMat : fleshMat,
+    skinFaces.nx ? skinMat : fleshMat,
+    skinFaces.py ? skinMat : fleshMat,
+    skinFaces.ny ? skinMat : fleshMat,
+    skinFaces.pz ? skinMat : fleshMat,
+    skinFaces.nz ? skinMat : fleshMat,
+  ];
+  const m = new THREE.Mesh(geo, mats);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  g.add(m);
+  return g;
+}
+
+/** Sculpted fibrous oval stone-fruit pit (mango core bypassed during cheek-cube cuts). */
+export function buildMangoPit(): THREE.Group {
+  const g = new THREE.Group();
+  const pitMat = new THREE.MeshStandardMaterial({ color: '#d8c298', roughness: 0.78 });
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 14), pitMat);
+  core.scale.set(0.26, 1.15, 0.78);
+  core.castShadow = true;
+  core.receiveShadow = true;
+  g.add(core);
+  return g;
+}
+
+/** Sculpted wooden depth-stop chopstick for Hasselback potato cuts. */
+export function buildChopstickGuard(): THREE.Mesh {
+  const mat = new THREE.MeshStandardMaterial({ color: '#b8864c', roughness: 0.48 });
+  const geo = new THREE.CylinderGeometry(0.048, 0.062, 2.25, 12);
+  geo.rotateZ(Math.PI / 2);
+  const stick = new THREE.Mesh(geo, mat);
+  stick.castShadow = true;
+  stick.receiveShadow = true;
+  return stick;
+}
+
+/** Sculpted rounded Hasselback potato fin sitting cleanly above the uncut base slab. */
+export function buildHasselbackFin(
+  widthX: number,
+  heightY: number,
+  depthZ: number,
+  skinMat: THREE.Material,
+  fleshMat: THREE.Material,
+  outerLeft = false,
+  outerRight = false,
+): THREE.Group {
+  const g = new THREE.Group();
+  // Create arched dome profile in YZ plane, extruded along X so outer crust looks organic!
+  const halfZ = depthZ / 2;
+  const shape = new THREE.Shape();
+  shape.moveTo(-halfZ, 0);
+  shape.lineTo(halfZ, 0);
+  shape.quadraticCurveTo(halfZ * 1.04, heightY * 0.92, 0, heightY);
+  shape.quadraticCurveTo(-halfZ * 1.04, heightY * 0.92, -halfZ, 0);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: widthX, bevelEnabled: false });
+  geo.rotateY(Math.PI / 2);
+  geo.translate(-widthX / 2, 0, 0);
+  const m = new THREE.Mesh(geo, [outerLeft || outerRight ? skinMat : fleshMat, skinMat]);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  g.add(m);
+  return g;
+}
+
+/* ---------------------------------------------------------------------
+   5 SCULPTED FORGED KNIVES (Chef, Nakiri, Serrated, Cai Dao Cleaver, Paring)
    Spine = +Y, Sharp Edge = -Y, Handle = +Z, Blade Tip = -Z.
    --------------------------------------------------------------------- */
 
-export function buildKnife3D(style: 'serrated' | 'chef' | 'nakiri'): THREE.Group {
+export function buildKnife3D(style: 'serrated' | 'chef' | 'nakiri' | 'cleaver' | 'paring'): THREE.Group {
   const g = new THREE.Group();
-  const bladeTex = style === 'nakiri' ? makeTsuchimeBumpTexture() : style === 'chef' ? makeDamascusRoughnessTexture() : null;
+  const bladeTex =
+    style === 'nakiri' || style === 'cleaver'
+      ? makeTsuchimeBumpTexture()
+      : style === 'chef'
+        ? makeDamascusRoughnessTexture()
+        : null;
 
   const steelMat = new THREE.MeshStandardMaterial({
-    color: style === 'nakiri' ? '#dfe5ea' : '#e4e9ee',
+    color: style === 'nakiri' || style === 'cleaver' ? '#dfe5ea' : '#e4e9ee',
     metalness: 0.92,
     roughness: style === 'chef' ? 0.24 : 0.22,
     envMapIntensity: 1.25,
     ...(style === 'chef' && bladeTex ? { roughnessMap: bladeTex } : {}),
-    ...(style === 'nakiri' && bladeTex ? { bumpMap: bladeTex, bumpScale: 0.018 } : {}),
+    ...((style === 'nakiri' || style === 'cleaver') && bladeTex ? { bumpMap: bladeTex, bumpScale: 0.016 } : {}),
   });
   const handleMat = new THREE.MeshStandardMaterial({
-    color: style === 'nakiri' ? '#523421' : '#2a1d15',
+    color: style === 'nakiri' ? '#523421' : style === 'cleaver' ? '#633722' : '#2a1d15',
     roughness: 0.44,
     metalness: 0.06,
   });
   const ferruleMat = new THREE.MeshStandardMaterial({ color: '#181412', roughness: 0.3, metalness: 0.12 });
   const brassMat = new THREE.MeshStandardMaterial({ color: '#dfb458', metalness: 0.88, roughness: 0.22, envMapIntensity: 1.2 });
 
-  const bladeLen = style === 'serrated' ? 1.54 : style === 'nakiri' ? 1.58 : 1.74;
-  const bladeH = style === 'serrated' ? 0.23 : style === 'nakiri' ? 0.44 : 0.36;
+  const bladeLen =
+    style === 'cleaver' ? 1.56
+    : style === 'paring' ? 1.04
+    : style === 'serrated' ? 1.54
+    : style === 'nakiri' ? 1.58
+    : 1.74;
+  const bladeH =
+    style === 'cleaver' ? 0.64
+    : style === 'paring' ? 0.2
+    : style === 'serrated' ? 0.23
+    : style === 'nakiri' ? 0.44
+    : 0.36;
 
   // 1. Sculpted Forged Blade
   const shape = new THREE.Shape();
-  if (style === 'nakiri') {
+  if (style === 'cleaver') {
+    // Broad rectangular Chinese Cai Dao blade with gentle belly & rounded front spine corner
+    shape.moveTo(0, -bladeH * 0.44);
+    shape.quadraticCurveTo(bladeLen * 0.55, -bladeH * 0.48, bladeLen - 0.04, -bladeH * 0.38);
+    shape.quadraticCurveTo(bladeLen + 0.04, 0, bladeLen, bladeH * 0.46);
+    shape.quadraticCurveTo(bladeLen - 0.06, bladeH * 0.54, 0, bladeH * 0.52);
+    shape.closePath();
+  } else if (style === 'nakiri') {
     shape.moveTo(0, -bladeH * 0.44);
     shape.lineTo(bladeLen - 0.08, -bladeH * 0.42);
     shape.quadraticCurveTo(bladeLen + 0.06, -bladeH * 0.24, bladeLen + 0.02, bladeH * 0.46);
     shape.quadraticCurveTo(bladeLen - 0.04, bladeH * 0.56, 0, bladeH * 0.54);
+    shape.closePath();
+  } else if (style === 'paring') {
+    shape.moveTo(0, -bladeH * 0.46);
+    shape.quadraticCurveTo(bladeLen * 0.64, -bladeH * 0.42, bladeLen + 0.06, bladeH * 0.14);
+    shape.quadraticCurveTo(bladeLen * 0.72, bladeH * 0.44, 0, bladeH * 0.48);
     shape.closePath();
   } else if (style === 'serrated') {
     shape.moveTo(0, -bladeH * 0.48);
@@ -502,7 +865,18 @@ export function buildKnife3D(style: 'serrated' | 'chef' | 'nakiri'): THREE.Group
   blade.receiveShadow = true;
   g.add(blade);
 
-  if (style === 'nakiri') {
+  if (style === 'cleaver') {
+    // Authentic Chinese Cai Dao turned cylindrical rosewood handle + forged steel collar
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.082, 0.16, 16), brassMat);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.set(0, 0.14, 0.44);
+    g.add(collar);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.102, 0.78, 16), handleMat);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0, 0.14, 0.9);
+    barrel.castShadow = true;
+    g.add(barrel);
+  } else if (style === 'nakiri') {
     // Authentic Japanese Nakiri: tapered machi tang -> black buffalo-horn ferrule -> octagonal walnut wa-handle!
     const machi = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.14, 0.16), steelMat);
     machi.position.set(0, 0.08, 0.41);
